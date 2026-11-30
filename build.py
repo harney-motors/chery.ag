@@ -908,7 +908,7 @@ Sitemap: {BASE_URL}/sitemap.xml
 /models/index.html    /models/    301!
 
 # Page sources are not for the public (the whole repo is published).
-/appreciation/_src/*    /404.html    404
+/appreciation/_src/*    /404.html    404!
 """, encoding="utf-8")
 
     # ── security.txt (RFC 9116). Expires one year from this build.
