@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{BRAND}} Customer Appreciation Evening · RSVP</title>
+<meta name="description" content="An invitation for {{BRAND}} owners: Customer Appreciation Evening, Friday 4 December, 5–7pm at CMS Auto Mall.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="{{THEME_COLOR}}">
+<meta property="og:title" content="{{BRAND}} Customer Appreciation Evening">
+<meta property="og:description" content="Friday 4 December · 5–7pm · CMS Auto Mall. RSVP now.">
+<meta property="og:image" content="{{OG_IMAGE}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="{{FONT_URL}}" rel="stylesheet">
+<style>
+  /* Design tokens taken from {{SITE}} */
+  :root {
+    --paper: {{PAPER}};
+    --card: #ffffff;
+    --coal: {{COAL}};
+    --ink: {{INK}};
+    --ink-soft: {{INK_SOFT}};
+    --muted: {{MUTED}};
+    --line: {{LINE}};
+    --line-2: {{LINE2}};
+    --btn: {{BTN}};
+    --btn-hover: {{BTN_HOVER}};
+    --btn-text: #ffffff;
+    --hero-accent: {{HERO_ACCENT}};
+    --eyebrow: {{EYEBROW}};
+    --header-bg: {{HEADER_BG}};
+    --header-ink: {{HEADER_INK}};
+    --focus: {{FOCUS}};
+    --sans: {{FONT_STACK}};
+    --h-style: {{H_STYLE}};
+    --h-weight: {{H_WEIGHT}};
+    --h-track: {{H_TRACK}};
+    --hero-align: {{HERO_ALIGN}};
+    --ease: cubic-bezier(.22,.61,.36,1);
+    --gutter: 20px;
+    --radius: 3px;
+    --wa: #25d366;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.6; color: var(--ink);
+    background: var(--paper); -webkit-font-smoothing: antialiased;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom)); /* room for the mobile action bar */
+  }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: inherit; }
+  button { font: inherit; }
+  .wrap { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 var(--gutter); }
+  .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  /* ---------- header ---------- */
+  .site-header {
+    position: sticky; top: 0; z-index: 30; background: var(--header-bg);
+    border-bottom: 1px solid var(--line); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  }
+  .site-header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .site-header img { height: 26px; width: auto; }
+  .head-cta {
+    display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--radius);
+    background: var(--btn); color: var(--btn-text); text-decoration: none;
+    font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase;
+  }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; color: #fff; background: var(--coal); overflow: hidden; isolation: isolate; }
+  .hero-bg { position: absolute; inset: 0; z-index: -1; }
+  .hero-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 62% center; }
+  .hero-bg::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.85) 100%);
+  }
+  .hero .wrap { padding-top: 56px; padding-bottom: 44px; text-align: var(--hero-align); }
+  .overline {
+    display: inline-flex; align-items: center; gap: 12px; margin: 0 0 18px;
+    font-size: 11px; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; color: var(--eyebrow);
+  }
+  .overline::before { content: ""; width: 24px; height: 1px; background: currentColor; opacity: .7; }
+  h1 {
+    margin: 0 0 18px; font-size: clamp(32px, 9.2vw, 92px); line-height: 1.04;
+    font-weight: var(--h-weight); font-style: var(--h-style); letter-spacing: var(--h-track); text-transform: uppercase;
+  }
+  h1 .accent { color: var(--hero-accent); display: block; }
+  .lead { margin: 0 0 26px; font-size: 16px; line-height: 1.7; color: rgba(255,255,255,.86); max-width: 560px; }
+  .hero[data-align="center"] .lead { margin-left: auto; margin-right: auto; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 26px; max-width: 640px; }
+  .hero[data-align="center"] .facts { margin-left: auto; margin-right: auto; }
+  .fact { padding: 13px 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); border-radius: var(--radius); text-align: left; }
+  .fact.wide { grid-column: 1 / -1; }
+  .fact b { display: block; font-size: 10px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 2px; }
+  .fact span { font-size: 15px; font-weight: 600; }
+  .hero-ctas { display: grid; gap: 10px; max-width: 640px; }
+  .hero[data-align="center"] .hero-ctas { margin: 0 auto; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px;
+    padding: 0 22px; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; text-decoration: none;
+    font-size: 12.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; line-height: 1.2;
+    background: var(--btn); color: var(--btn-text); transition: background .2s var(--ease), border-color .2s, color .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: var(--btn-hover); }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+  .btn.ghost-light { background: transparent; color: #fff; border-color: rgba(255,255,255,.55); }
+  .btn.ghost-light:hover { background: rgba(255,255,255,.1); }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
+  .btn.ghost:hover { border-color: var(--ink); }
+  .btn.wa { background: var(--wa); color: #fff; }
+  .btn.wa:hover { background: #1ebe5b; }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+
+  /* ---------- sections ---------- */
+  section.block { padding: 44px 0; }
+  .kicker { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); }
+  h2 {
+    margin: 0 0 8px; font-size: clamp(26px, 7vw, 44px); line-height: 1.08; text-transform: uppercase;
+    font-weight: var(--h-weight); font-style: var(--h-style); letter-spacing: var(--h-track);
+  }
+  .sub { margin: 0 0 22px; color: var(--muted); font-size: 15px; }
+  .layout { display: grid; gap: 36px; }
+
+  /* RSVP card */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 24px 18px; box-shadow: 0 24px 60px rgba(0,0,0,.06); }
+  .card h2 { font-size: clamp(24px, 6.4vw, 34px); }
+  .field { margin-bottom: 18px; }
+  label.lbl { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--ink-soft); }
+  input[type=text], select, textarea {
+    width: 100%; min-height: 52px; padding: 13px 14px; font: inherit; font-size: 16px; /* 16px stops iOS zooming in */
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: var(--radius);
+    appearance: none; -webkit-appearance: none; transition: border-color .15s, box-shadow .15s;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23555' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
+  input[type=text]:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--line); }
+  textarea { min-height: 84px; resize: vertical; }
+  .hint { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice input { position: absolute; opacity: 0; pointer-events: none; }
+  .choice label {
+    display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px; text-align: center;
+    border: 1px solid var(--line-2); border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 600; background: var(--paper);
+    transition: all .15s; -webkit-tap-highlight-color: transparent;
+  }
+  .choice input:checked + label { background: var(--coal); border-color: var(--coal); color: #fff; }
+  .choice input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .convoy { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--paper); cursor: pointer; }
+  .convoy input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--coal); flex: none; }
+  .convoy strong { display: block; font-size: 15px; line-height: 1.35; }
+  .convoy span { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .stack { display: grid; gap: 10px; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .msg { display: none; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); font-size: 14px; }
+  .msg.err { display: block; background: #fdecee; border: 1px solid #f3c2c8; color: #7a1020; }
+  .msg .btn { margin-top: 12px; }
+  .step { display: none; }
+  .step.on { display: block; animation: rise .35s var(--ease) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .step.on { animation: none; } html { scroll-behavior: auto; } }
+  .done-mark { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 16px; background: var(--coal); color: #fff; }
+  .summary { list-style: none; margin: 0 0 20px; padding: 0; border-top: 1px solid var(--line); }
+  .summary li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .summary li span:first-child { color: var(--muted); }
+  .summary li span:last-child { text-align: right; font-weight: 600; }
+
+  /* Timeline */
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { position: relative; padding: 0 0 22px 30px; }
+  .timeline li::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: -6px; width: 1px; background: var(--line-2); }
+  .timeline li:last-child { padding-bottom: 0; }
+  .timeline li:last-child::before { display: none; }
+  .timeline li::after { content: ""; position: absolute; left: 0; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--paper); border: 2px solid var(--coal); }
+  .timeline b { display: block; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .timeline span { font-size: 16px; font-weight: 500; }
+
+  /* Venue */
+  .venue { background: var(--coal); color: #fff; }
+  .venue .kicker { color: rgba(255,255,255,.6); }
+  .venue h2 { color: #fff; }
+  .addr { margin: 0 0 22px; font-size: 16px; color: rgba(255,255,255,.82); }
+  .addr a { color: #fff; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 3px; }
+  .plus { display: inline-block; margin-top: 4px; font-size: 13px; color: rgba(255,255,255,.55); letter-spacing: .04em; }
+  .map { margin-top: 26px; aspect-ratio: 4 / 3; border: 1px solid rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; background: #222; }
+  .map iframe { width: 100%; height: 100%; border: 0; filter: grayscale(.35) contrast(1.05); }
+  .venue .btn.ghost { color: #fff; border-color: rgba(255,255,255,.4); }
+  .venue .btn.ghost:hover { border-color: #fff; }
+
+  .press { padding: 18px 20px; border-left: 2px solid var(--coal); background: var(--card); font-size: 14px; color: var(--ink-soft); }
+
+  footer { padding: 30px 0 36px; background: var(--coal); border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; color: rgba(255,255,255,.6); }
+  footer a { color: #fff; }
+  footer .wrap { display: grid; gap: 14px; }
+  footer img { height: 22px; width: auto; opacity: .9; }
+
+  /* Mobile action bar */
+  .actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.96); border-top: 1px solid var(--line);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transform: translateY(0); transition: transform .25s var(--ease);
+  }
+  .actionbar.hide { transform: translateY(110%); }
+  .actionbar .btn { min-height: 48px; font-size: 11.5px; letter-spacing: .14em; padding: 0 12px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 50;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    padding: 11px 18px; border-radius: 999px; background: var(--coal); color: #fff; font-size: 14px; font-weight: 500;
+    transition: all .25s var(--ease);
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- larger screens ---------- */
+  @media (min-width: 600px) {
+    :root { --gutter: 32px; }
+    .facts { grid-template-columns: repeat(3, 1fr); }
+    .fact.wide { grid-column: auto; }
+    .hero-ctas { grid-template-columns: 1fr 1fr; }
+    .card { padding: 34px 32px; }
+    .venue-btns { grid-template-columns: 1fr 1fr; }
+  }
+  @media (min-width: 960px) {
+    :root { --gutter: 48px; }
+    body { padding-bottom: 0; }
+    .actionbar { display: none; }
+    .toast { bottom: 32px; }
+    .site-header .wrap { height: 80px; }
+    .site-header img { height: 32px; }
+    .hero .wrap { padding-top: 120px; padding-bottom: 110px; }
+    .lead { font-size: 18px; }
+    section.block { padding: 88px 0; }
+    .layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 64px; align-items: start; }
+    .venue .layout { align-items: center; }
+    .map { margin-top: 0; }
+    .side { position: sticky; top: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a href="{{SITE_URL}}" aria-label="{{BRAND}} Antigua home"><img src="{{LOGO}}" alt="{{BRAND}}" width="140" height="32"></a>
+    <a class="head-cta" href="#rsvp">RSVP</a>
+  </div>
+</header>
+
+<section class="hero" data-align="{{HERO_ALIGN}}">
+  <div class="hero-bg" aria-hidden="true"><img src="{{HERO}}" alt="" fetchpriority="high"></div>
+  <div class="wrap">
+    <p class="overline">{{BRAND}} owners · By invitation</p>
+    <h1>Customer Appreciation <span class="accent">Evening</span></h1>
+    <p class="lead">You chose {{BRAND}} before it was official. Now we're officially launching the brand in Antigua, and we'd like to thank you in person. Join us for drinks, food and the full {{BRAND}} lineup.</p>
+    <div class="facts">
+      <div class="fact"><b>Date</b><span>Fri, 4 Dec</span></div>
+      <div class="fact"><b>Time</b><span>5:00 – 7:00pm</span></div>
+      <div class="fact wide"><b>Venue</b><span>CMS Auto Mall</span></div>
+    </div>
+    <div class="hero-ctas">
+      <a class="btn" href="#rsvp">RSVP now</a>
+      <a class="btn ghost-light js-directions" href="{{MAPS_SHORT}}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        Get directions
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="rsvp">
+  <div class="wrap layout">
+
+    <div class="card" aria-live="polite">
+      <!-- Step 1: find invitation -->
+      <div class="step on" id="s1">
+        <p class="kicker">RSVP</p>
+        <h2>Find your invitation</h2>
+        <p class="sub">Enter your license plate or the phone number we have on file.</p>
+        <form id="findForm" novalidate>
+          <div class="field">
+            <label class="lbl" for="q">License plate or phone number</label>
+            <input type="text" id="q" name="q" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="e.g. P 1234 or 268 555 1234">
+            <div class="hint">This invitation is for registered {{BRAND}} owners.</div>
+          </div>
+          <button class="btn" type="submit" id="findBtn">Find my invitation</button>
+          <div class="msg" id="findMsg" role="alert"></div>
+        </form>
+        <div class="or">or</div>
+        <a class="btn wa js-wa" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3ZM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg>
+          RSVP on WhatsApp
+        </a>
+      </div>
+
+      <!-- Step 2: respond -->
+      <div class="step" id="s2">
+        <p class="kicker">Your invitation</p>
+        <h2 id="hello">Welcome</h2>
+        <p class="sub" id="helloSub">Will you be joining us on Friday?</p>
+        <form id="rsvpForm" novalidate>
+          <div class="field">
+            <span class="sr" id="attLbl">Attending</span>
+            <div class="choice" role="radiogroup" aria-labelledby="attLbl">
+              <input type="radio" name="att" id="attY" value="Yes" checked><label for="attY">I'll be there</label>
+              <input type="radio" name="att" id="attN" value="No"><label for="attN">Can't make it</label>
+            </div>
+          </div>
+          <div id="yesFields">
+            <div class="field">
+              <label class="lbl" for="guests">Bringing a guest?</label>
+              <select id="guests"></select>
+            </div>
+            <div class="field">
+              <label class="convoy" for="convoy">
+                <input type="checkbox" id="convoy">
+                <div>
+                  <strong>I'd like to drive in the owners' convoy</strong>
+                  <span>We're selecting 10 {{BRAND}} owners to drive to the venue together under police escort. You'd meet at a staging point around 4:00pm. We'll contact you to confirm if you're selected.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="note">Anything we should know? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+            <textarea id="note" maxlength="300" placeholder="Dietary needs, accessibility, questions…"></textarea>
+          </div>
+          <div class="stack">
+            <button class="btn" type="submit" id="sendBtn">Confirm RSVP</button>
+            <button class="btn ghost" type="button" id="backBtn">Not you? Start over</button>
+          </div>
+          <div class="msg" id="sendMsg" role="alert"></div>
+        </form>
+      </div>
+
+      <!-- Step 3: confirmation -->
+      <div class="step" id="s3">
+        <div class="done-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2 id="doneTitle">You're on the list</h2>
+        <p class="sub" id="doneSub"></p>
+        <ul class="summary" id="doneList"></ul>
+        <div class="stack">
+          <button class="btn" type="button" id="calBtn">Add to calendar</button>
+          <a class="btn ghost js-directions" href="{{MAPS_SHORT}}" target="_blank" rel="noopener">Get directions</a>
+          <button class="btn ghost" type="button" id="editBtn">Change my response</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <p class="kicker">The evening</p>
+      <h2 style="margin-bottom:24px">Friday, 4 December</h2>
+      <ul class="timeline">
+        <li><b>4:45pm</b><span>The owners' convoy arrives</span></li>
+        <li><b>5:00pm</b><span>Welcome and drinks</span></li>
+        <li><b>5:30pm</b><span>Owner stories and the official {{BRAND}} launch</span></li>
+        <li><b>6:00pm</b><span>Food, music and the full {{BRAND}} lineup</span></li>
+        <li><b>7:00pm</b><span>Close</span></li>
+      </ul>
+      <p class="press" style="margin-top:30px">Press and photographers will be at the event. By attending, you agree to appear in event photos and video.</p>
+    </aside>
+
+  </div>
+</section>
+
+<section class="block venue" id="venue">
+  <div class="wrap layout">
+    <div>
+      <p class="kicker">Where</p>
+      <h2>CMS Auto Mall</h2>
+      <p class="addr">
+        <a href="{{MAPS_SHORT}}" target="_blank" rel="noopener">Scotts Hill Rd, St John's, Antigua</a><br>
+        <span class="plus">Plus code 457C+RX9</span>
+      </p>
+      <div class="stack venue-btns">
+        <a class="btn js-directions" href="{{MAPS_SHORT}}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          Get directions
+        </a>
+        <button class="btn ghost" type="button" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>
+          Copy address &amp; link
+        </button>
+      </div>
+    </div>
+    <div class="map">
+      <iframe title="Map to CMS Auto Mall" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://maps.google.com/maps?q=17.11454,-61.82752&amp;z=15&amp;output=embed"></iframe>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <img src="{{LOGO_FOOT}}" alt="{{BRAND}}" width="120" height="22">
+    <div>Questions? WhatsApp us on <a href="https://wa.me/12684643345">+1 (268) 464-3345</a>.<br>CMS Auto Mall · Scotts Hill Rd, St John's, Antigua</div>
+  </div>
+</footer>
+
+<nav class="actionbar" id="actionbar" aria-label="Quick actions">
+  <a class="btn" href="#rsvp">RSVP</a>
+  <a class="btn ghost js-directions" href="{{MAPS_SHORT}}" target="_blank" rel="noopener">Directions</a>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============ CONFIG ============ */
+const CONFIG = {
+  brand: '{{BRAND}}',
+  endpoint: 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE', // https://script.google.com/macros/s/…/exec
+  whatsapp: '12684643345',                         // business WhatsApp number, digits only
+  maxGuests: 1,                                    // keep in step with MAX_GUESTS in Code.gs
+  venue: {
+    name: 'CMS Auto Mall',
+    address: "CMS Auto Mall, Scotts Hill Rd, St John's, Antigua",
+    plusCode: '457C+RX9',
+    lat: 17.11454, lng: -61.82752,
+    shareUrl: '{{MAPS_SHORT}}',
+  },
+};
+/* ================================ */
+
+const $ = id => document.getElementById(id);
+let token = null;
+
+/* ---------- Directions: open the phone's own maps app ---------- */
+function directionsUrl() {
+  const { lat, lng, name } = CONFIG.venue, ll = `${lat},${lng}`, ua = navigator.userAgent;
+  const iOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS) return `https://maps.apple.com/?daddr=${ll}&q=${encodeURIComponent(name)}&dirflg=d`;  // Apple Maps
+  return `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`;           // Google Maps app on Android, browser on desktop
+}
+document.querySelectorAll('.js-directions').forEach(a => { a.href = directionsUrl(); });
+
+/* ---------- Copy address + link ---------- */
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+$('copyBtn').addEventListener('click', async () => {
+  const v = CONFIG.venue, text = `${v.address} (${v.plusCode})\n${v.shareUrl}`;
+  try { await navigator.clipboard.writeText(text); }
+  catch (_) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Address and map link copied');
+});
+
+/* ---------- WhatsApp RSVP (pre-filled message) ---------- */
+function waLink(extra = {}) {
+  const lines = [
+    `Hi! I'd like to RSVP for the ${CONFIG.brand} Customer Appreciation Evening on Friday 4 December (5–7pm).`,
+    '',
+    `Name: ${extra.name || ''}`,
+    `Plate / phone on file: ${extra.ref || ''}`,
+    `Attending: ${extra.attending || 'Yes'}`,
+    `Guests: ${extra.guests ?? '0'}`,
+    `Interested in the owners' convoy: ${extra.convoy || 'No'}`,
+  ];
+  return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+function refreshWa() { document.querySelectorAll('.js-wa').forEach(a => { a.href = waLink({ ref: $('q').value.trim() }); }); }
+$('q').addEventListener('input', refreshWa); refreshWa();
+
+/* ---------- Mobile action bar: hide while typing and while the RSVP card is in view ---------- */
+const bar = $('actionbar');
+// Hide the bar while the hero buttons or the RSVP card are on screen, so the same buttons don't show twice
+const visible = new Set();
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target));
+  bar.classList.toggle('hide', visible.size > 0);
+}, { threshold: .15 });
+[document.querySelector('.hero-ctas'), document.querySelector('.card'), document.querySelector('.venue-btns')].forEach(el => io.observe(el));
+
+/* ---------- RSVP flow ---------- */
+for (let i = 0; i <= CONFIG.maxGuests; i++) {
+  const o = document.createElement('option'); o.value = i; o.textContent = i === 0 ? 'Just me' : `Me + ${i} guest${i > 1 ? 's' : ''}`; $('guests').appendChild(o);
+}
+function show(step) {
+  ['s1', 's2', 's3'].forEach(s => $(s).classList.toggle('on', s === step));
+  const top = document.querySelector('.card').getBoundingClientRect().top + scrollY - 88;
+  if (Math.abs(scrollY - top) > 40) scrollTo({ top, behavior: 'smooth' });
+}
+function msg(el, html) { el.className = 'msg' + (html ? ' err' : ''); el.innerHTML = html || ''; }
+async function call(payload) {
+  if (CONFIG.endpoint.startsWith('PASTE')) throw new Error('not_configured');
+  const res = await fetch(CONFIG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  return res.json();
+}
+const ERR = {
+  not_found: () => `We couldn't find that plate or number on our ${CONFIG.brand} owner list. Check it and try again, or use <strong>RSVP on WhatsApp</strong> below.`,
+  too_short: () => 'Please enter your full license plate or phone number.',
+  expired: () => 'Your session timed out. Please look up your invitation again.',
+  not_configured: () => 'RSVP is not connected yet. Add the Apps Script URL to CONFIG.endpoint.',
+};
+const errHtml = c => (ERR[c] || (() => `Something went wrong on our side. Please try again, or use <strong>RSVP on WhatsApp</strong> below.`))();
+function syncYes() { $('yesFields').style.display = $('attY').checked ? '' : 'none'; }
+$('attY').addEventListener('change', syncYes); $('attN').addEventListener('change', syncYes);
+
+$('findForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (q.length < 3) return msg($('findMsg'), errHtml('too_short'));
+  $('q').blur();
+  $('findBtn').disabled = true; $('findBtn').textContent = 'Checking…'; msg($('findMsg'), '');
+  try {
+    const r = await call({ action: 'lookup', query: q, brand: CONFIG.brand });
+    if (!r.ok) return msg($('findMsg'), errHtml(r.error));
+    token = r.token;
+    $('hello').textContent = `Welcome, ${r.firstName}`;
+    if (r.existing) {
+      $('helloSub').textContent = "You've already responded. You can update your RSVP below.";
+      (r.existing.attending === 'No' ? $('attN') : $('attY')).checked = true;
+      $('guests').value = Math.min(CONFIG.maxGuests, +r.existing.guests || 0);
+      $('convoy').checked = r.existing.convoy === 'Yes';
+    } else $('helloSub').textContent = 'Will you be joining us on Friday?';
+    syncYes(); show('s2');
+  } catch (err) { msg($('findMsg'), errHtml(err.message)); }
+  finally { $('findBtn').disabled = false; $('findBtn').textContent = 'Find my invitation'; }
+});
+
+$('rsvpForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('sendBtn').disabled = true; $('sendBtn').textContent = 'Saving…'; msg($('sendMsg'), '');
+  try {
+    const r = await call({ action: 'rsvp', token, attending: $('attY').checked ? 'Yes' : 'No', guests: $('guests').value, convoy: $('convoy').checked ? 'Yes' : 'No', note: $('note').value.trim() });
+    if (!r.ok) {
+      if (r.error === 'expired') { show('s1'); return msg($('findMsg'), errHtml('expired')); }
+      return msg($('sendMsg'), errHtml(r.error));
+    }
+    renderDone(r);
+  } catch (err) { msg($('sendMsg'), errHtml(err.message)); }
+  finally { $('sendBtn').disabled = false; $('sendBtn').textContent = 'Confirm RSVP'; }
+});
+
+function renderDone(r) {
+  const yes = r.attending === 'Yes';
+  $('doneTitle').textContent = yes ? `See you Friday, ${r.firstName}` : `Thanks, ${r.firstName}`;
+  $('doneSub').textContent = yes ? 'Your RSVP is confirmed. Just give your name at the door.' : "We're sorry you can't make it. If your plans change, you can update your response here.";
+  const rows = yes
+    ? [['When', 'Fri 4 Dec · 5–7pm'], ['Where', 'CMS Auto Mall'], ['Party', r.guests ? `You + ${r.guests}` : 'Just you'], ['Convoy', r.convoy === 'Yes' ? "Interested. We'll be in touch" : 'No']]
+    : [['Response', 'Not attending']];
+  $('doneList').innerHTML = rows.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('');
+  $('calBtn').style.display = yes ? '' : 'none';
+  show('s3');
+}
+$('backBtn').addEventListener('click', () => { token = null; $('q').value = ''; refreshWa(); show('s1'); });
+$('editBtn').addEventListener('click', () => show('s2'));
+
+$('calBtn').addEventListener('click', () => {
+  const v = CONFIG.venue, esc = s => s.replace(/[,;\\]/g, m => '\\' + m);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CMS Auto Mall//RSVP//EN', 'BEGIN:VEVENT',
+    `UID:${CONFIG.brand.toLowerCase()}-appreciation-20261204@cms`,
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z',
+    'DTSTART:20261204T210000Z', 'DTEND:20261204T230000Z', // 5–7pm Antigua (UTC-4)
+    `SUMMARY:${CONFIG.brand} Customer Appreciation Evening`,
+    `LOCATION:${esc(v.address)}`, `GEO:${v.lat};${v.lng}`,
+    `DESCRIPTION:${esc('Directions: ' + v.shareUrl)}`,
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  a.download = `${CONFIG.brand.toLowerCase()}-appreciation-evening.ics`; a.click();
+});
+</script>
+</body>
+</html>

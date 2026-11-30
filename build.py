@@ -463,6 +463,15 @@ THEME     = "#131619"                 # browser UI colour (matches the header)
 # Named here so the Content-Security-Policy connect-src stays in step with it.
 LEAD_ORIGIN = "https://wqlvyeuqaejbtsrlbpvt.supabase.co"
 
+# The invite-only /appreciation/ RSVP page posts to a Google Apps Script web
+# app and embeds a Google map. Apps Script answers a POST with a 302 to
+# script.googleusercontent.com and connect-src applies to redirect targets,
+# so both Google origins are required. The map iframe needs frame-src, which
+# otherwise falls back to default-src 'self' and is blocked. Drop both when
+# the event page is retired.
+RSVP_CONNECT = "https://script.google.com https://script.googleusercontent.com"
+RSVP_FRAME   = "https://maps.google.com https://www.google.com"
+
 # ── Google Analytics 4 ──────────────────────────────────────────────────────
 # Paste the GA4 Measurement ID (looks like G-XXXXXXXXXX) between the quotes and
 # re-run `python3 build.py`. While it is empty NO analytics tag is emitted, no
@@ -728,6 +737,87 @@ def build_404():
         encoding="utf-8")
     print("wrote 404.html")
 
+
+# ══════════════════════════════ Customer Appreciation Evening (/appreciation/)
+# Invite-only RSVP page for the Chery & GAC Customer Appreciation Evening,
+# Friday 4 December 2026, 5–7pm at CMS Auto Mall.
+#
+# appreciation/_src/template.html is SHARED with the sibling brand site — the
+# two copies must stay in step. Never hand-edit appreciation/index.html; change
+# the template or the APPRECIATION tokens below and re-run build.py.
+#
+# RSVP_ENDPOINT is the Apps Script web-app URL (Apps Script → Deploy → Web app
+# → /exec). While it is left as the placeholder the page's lookup reports
+# "not configured" rather than failing silently, so it is safe to ship early.
+# appreciation/_src/Code.gs is the backend that gets pasted into Apps Script;
+# MAX_GUESTS there must match CONFIG.maxGuests in the template.
+RSVP_ENDPOINT = "PASTE_APPS_SCRIPT_WEB_APP_URL_HERE"
+
+APPRECIATION = {
+    "BRAND": "Chery",
+    "SITE": "chery.ag",
+    "SITE_URL": "/",
+    "FONT_URL": "https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap",
+    "FONT_STACK": "'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "PAPER": "#f4f4f4",
+    "COAL": "#131619",
+    "INK": "#131619",
+    "INK_SOFT": "#2c3540",
+    "MUTED": "#55606b",
+    "LINE": "rgba(19,22,25,.10)",
+    "LINE2": "rgba(19,22,25,.18)",
+    "BTN": "#a4896c",
+    "BTN_HOVER": "#8f7355",
+    "HERO_ACCENT": "#b89a7a",
+    "EYEBROW": "#b89a7a",
+    "HEADER_BG": "rgba(255,255,255,.96)",
+    "HEADER_INK": "#131619",
+    "FOCUS": "#a4896c",
+    "H_STYLE": "italic",
+    "H_WEIGHT": "800",
+    "H_TRACK": ".01em",
+    "HERO_ALIGN": "left",
+    "THEME_COLOR": "#131619",
+    "LOGO": "/images/chery-logo.png",
+    "LOGO_FOOT": "/images/chery-logo-white.png",
+    "HERO": "/images/hero-tiggo7.jpg",
+    "MAPS_SHORT": "https://maps.app.goo.gl/1bimHCRJ3NfzMdqA7",
+}
+
+def build_appreciation():
+    src = ROOT / "appreciation" / "_src" / "template.html"
+    if not src.is_file():
+        print("skip appreciation/ — no _src/template.html")
+        return
+    out = src.read_text(encoding="utf-8")
+    tokens = dict(APPRECIATION)
+    # og:image has to be absolute; everything else on the page is same-origin.
+    tokens["OG_IMAGE"] = abs_url(tokens["HERO"])
+    for k, v in tokens.items():
+        out = out.replace("{{" + k + "}}", v)
+    out = out.replace("PASTE_APPS_SCRIPT_WEB_APP_URL_HERE", RSVP_ENDPOINT)
+    left = sorted(set(re.findall(r"\{\{[A-Z0-9_]+\}\}", out)))
+    if left:
+        raise SystemExit(f"appreciation/: unfilled tokens {left}")
+    (ROOT / "appreciation").mkdir(exist_ok=True)
+
+    # This site's CSP has no 'unsafe-inline' for scripts, so the template's
+    # inline <script> would be blocked outright — and with it the whole RSVP
+    # flow, the directions handling and the .ics download. Split it into a
+    # same-origin file rather than weakening the policy for every page.
+    m = re.search(r"<script>\n(.*?)\n</script>", out, re.S)
+    if not m:
+        raise SystemExit("appreciation/: expected one inline <script> to externalise")
+    (ROOT / "appreciation" / "app.js").write_text(
+        "/* GENERATED from appreciation/_src/template.html by build.py — do not edit.\n"
+        "   External because the site Content-Security-Policy forbids inline script. */\n"
+        + m.group(1) + "\n", encoding="utf-8")
+    out = out[:m.start()] + '<script src="/appreciation/app.js" defer></script>' + out[m.end():]
+
+    (ROOT / "appreciation" / "index.html").write_text(out, encoding="utf-8")
+    note = "" if not RSVP_ENDPOINT.startswith("PASTE") else "  (RSVP_ENDPOINT still unset)"
+    print(f"wrote appreciation/index.html{note}")
+
 # ───────────────────────────────────────────── sitemap / robots / security
 SECURITY_CONTACT = SITE["email"]   # where to report a vulnerability
 
@@ -765,6 +855,9 @@ Allow: /
 Disallow: /brochures/
 Allow: /brochures/pdf/
 
+# Invite-only event page — not for the index (it also carries noindex).
+Disallow: /appreciation/
+
 Sitemap: {BASE_URL}/sitemap.xml
 """, encoding="utf-8")
 
@@ -785,7 +878,7 @@ Sitemap: {BASE_URL}/sitemap.xml
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-site
   X-DNS-Prefetch-Control: off
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' https://www.googletagmanager.com; connect-src 'self' {LEAD_ORIGIN} https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' https://www.googletagmanager.com; connect-src 'self' {LEAD_ORIGIN} {RSVP_CONNECT} https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com; frame-src {RSVP_FRAME}; upgrade-insecure-requests
 
 # Fingerprint-free asset paths change name rarely — revalidate daily.
 /assets/*
@@ -813,6 +906,9 @@ Sitemap: {BASE_URL}/sitemap.xml
 # Keep one canonical URL for the home page.
 /index.html    /    301!
 /models/index.html    /models/    301!
+
+# Page sources are not for the public (the whole repo is published).
+/appreciation/_src/*    /404.html    404
 """, encoding="utf-8")
 
     # ── security.txt (RFC 9116). Expires one year from this build.
@@ -1634,6 +1730,7 @@ if __name__ == "__main__":
     build_home()
     build_models_index()
     build_404()
+    build_appreciation()
     build_seo_files()
     build_contact()
     for m in MODELS:

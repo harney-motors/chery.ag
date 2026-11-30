@@ -2,3 +2,6 @@
 # Keep one canonical URL for the home page.
 /index.html    /    301!
 /models/index.html    /models/    301!
+
+# Page sources are not for the public (the whole repo is published).
+/appreciation/_src/*    /404.html    404
