@@ -176,7 +176,7 @@ function renderOrgs() {
     const unsent = people.filter(p => p.attending && !/^Sent/.test(p.email_status || '')).length;
     return `<div class="org">
       <div class="org-head">
-        <div><h4>${esc(o.name)}</h4><div class="meta">${esc(o.category)} · <span class="mono">${people.length}/${o.seats}</span> named · ${esc(o.contact_name || 'no contact')}${o.contact_email ? ' · ' + esc(o.contact_email) : ''}</div></div>
+        <div><h4>${esc(o.name)}</h4><div class="meta">${esc(o.category)} · <span class="mono">${people.length}/${o.seats}</span> seats named <button class="btn small" data-seat="${o.id}" data-n="${o.seats + 1}" title="Add a seat">+ Seat</button>${o.seats > Math.max(1, people.length) ? ` <button class="btn small" data-seat="${o.id}" data-n="${o.seats - 1}" title="Remove an empty seat">− Seat</button>` : ''} · ${esc(o.contact_name || 'no contact')}${o.contact_email ? ' · ' + esc(o.contact_email) : ''}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${unsent ? `<button class="btn small primary" data-send="${o.id}">Send ${unsent} ticket${unsent > 1 ? 's' : ''}</button>` : ''}
           <button class="btn small danger" data-delorg="${o.id}">Remove</button>
@@ -221,6 +221,10 @@ document.addEventListener('click', async e => {
   if (d.delstaff && confirmInline(e.target)) {
     const { error, count } = await sb.from('appr_staff').delete({ count: 'exact' }).eq('email', d.delstaff);
     toast(error ? error.message : count ? 'User removed' : 'Not removed'); loadStaff();
+  }
+  if (d.seat) {
+    const { error } = await sb.from('appr_orgs').update({ seats: +d.n }).eq('id', d.seat);
+    toast(error ? error.message : `Seats set to ${d.n}`); loadAll();
   }
   if (d.delorg && confirmInline(e.target)) { const { error } = await sb.from('appr_orgs').delete().eq('id', d.delorg); toast(error ? error.message : 'Organisation removed'); loadAll(); }
 });
