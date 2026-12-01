@@ -67,6 +67,30 @@
   .park strong { font-family: var(--disp); font-size: 38px; letter-spacing: .04em; line-height: 1; display: block; }
   .park span { font-size: 14px; font-weight: 700; }
   .park-chip { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 800; letter-spacing: .05em; padding: 3px 8px; border-radius: 6px; background: #f5b84b; color: #111; }
+  .hbtn { background: none; border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-left: auto; }
+  @media (max-width: 520px) { .hbtn .lbl { display: none; } }
+  .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tool { width: 100%; font-size: 13px; padding: 0 8px; text-align: center; }
+  .phead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  #panel .card { max-height: 88vh; overflow: auto; }
+  .plist { display: grid; gap: 8px; margin-top: 6px; }
+  .field { display: grid; gap: 6px; margin-top: 10px; }
+  .field label { font-size: 13px; color: var(--muted); font-weight: 700; }
+  select { width: 100%; min-height: 56px; padding: 0 12px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; font: inherit; font-size: 17px; color: inherit; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg button.on { background: var(--text); color: var(--bg); }
+  .tag.walk { color: var(--warn); border-color: var(--warn); }
+  /* tablet / kiosk mode */
+  body.kiosk header .title { font-size: 34px; }
+  body.kiosk .app { max-width: none; }
+  body.kiosk .count b { font-size: 30px; }
+  @media (orientation: landscape) {
+    body.kiosk #doorView:not([hidden]) { display: grid !important; grid-template-columns: 1.15fr 1fr; align-items: start; align-content: start; grid-auto-rows: min-content; }
+    body.kiosk .cam { grid-row: span 3; aspect-ratio: auto; height: calc(100vh - 110px); }
+    body.kiosk .sheet { justify-content: center; }
+    body.kiosk .card { border-radius: 22px; max-width: 640px; }
+  }
+  body.kiosk .status { font-size: 64px; } body.kiosk .gname { font-size: 34px; }
   .signin { margin: 12vh 16px 0; padding: 24px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
   .signin h1 { font-family: var(--disp); font-size: 42px; margin: 0 0 6px; letter-spacing: .03em; font-weight: 400; }
   .signin p { color: var(--muted); margin: 0 0 18px; }
@@ -77,6 +101,7 @@
 <div class="app">
   <header>
     <div class="title">Door · Fri 4 Dec</div>
+    <button class="hbtn" id="kioskBtn" type="button" hidden title="Full-screen tablet mode">⛶<span class="lbl"> Tablet mode</span></button>
     <div class="count" id="countBox" hidden><b id="inRoom">0</b>in the room of <span id="expected">0</span></div>
   </header>
 
@@ -110,7 +135,13 @@
         <input id="manual" placeholder="Ticket code, name or plate" enterkeyhint="search" autocapitalize="characters" spellcheck="false">
         <button class="btn small" type="submit" style="min-height:56px">Find</button>
       </form>
-      <p style="margin:0;color:var(--muted);font-size:13px">A handheld scanner types into this box: keep it selected and scan.</p>
+      <p style="margin:0;color:var(--muted);font-size:13px" class="hint2">A handheld scanner types into this box: keep it selected and scan.</p>
+      <div class="tools">
+        <label class="btn small tool" for="photoIn">Scan from photo</label>
+        <input id="photoIn" type="file" accept="image/*" hidden>
+        <button class="btn small tool" type="button" id="parkListBtn">Park inside list</button>
+        <button class="btn small tool" type="button" id="walkInBtn">Walk-in</button>
+      </div>
     </div>
     <div class="results" id="results"></div>
     <div style="text-align:center;padding:0 0 20px"><button class="linkbtn" id="signOut">Sign out</button></div>
@@ -125,6 +156,13 @@
     <div class="park" id="sPark" hidden><div class="p">P</div><div><strong>Park inside</strong><span>Direct this car to the inner lot</span></div></div>
     <div class="plus" id="sPlus" hidden></div>
     <div class="acts" id="sActs"></div>
+  </div>
+</div>
+
+<div class="sheet" id="panel" hidden>
+  <div class="card" role="dialog" aria-modal="true">
+    <div class="phead"><p class="status" id="pTitle" style="color:var(--text)"></p><button class="linkbtn" id="pClose" type="button">Close</button></div>
+    <div id="pBody"></div>
   </div>
 </div>
 

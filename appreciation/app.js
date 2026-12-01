@@ -190,6 +190,9 @@ function renderTicket(t) {
   $('calBtn').hidden = false; $('editBtn').hidden = !token;
   drawQr(t.ticket);
   $('ticketCode').textContent = t.ticket;
+  const link = location.origin + location.pathname + '#ticket=' + t.ticket;
+  $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(`My ticket for the Chery Customer Appreciation Evening, Fri 4 Dec, 5–7pm at CMS Auto Mall: ${t.ticket}\nShow the QR code at the door: ${link}`);
+  $('waBtn').hidden = false;
   $('ticketParty').textContent = t.guests ? (t.plusOneName ? `Admits you + ${t.plusOneName}` : `You + ${t.guests} guest${t.guests > 1 ? 's' : ''}`) : 'Admits one';
   $('ticketKicker').textContent = 'Chery Customer Appreciation Evening';
   $('doneTitle').textContent = t.firstName ? `See you Friday, ${t.firstName}` : 'Your ticket';
@@ -202,7 +205,7 @@ function renderTicket(t) {
   show('s3');
 }
 function renderDeclined(first) {
-  $('ticketBlock').hidden = true; $('declinedBlock').hidden = false;
+  $('ticketBlock').hidden = true; $('declinedBlock').hidden = false; $('waBtn').hidden = true;
   $('declTitle').textContent = `Thanks for letting us know, ${first}`;
   $('calBtn').hidden = true; $('editBtn').hidden = !token;
   show('s3');

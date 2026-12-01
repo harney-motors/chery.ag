@@ -147,7 +147,7 @@
   <section data-panel="guests">
     <div class="toolbar">
       <input id="search" type="search" placeholder="Search name, ticket, email, organisation…" autocomplete="off">
-      <select id="fType"><option value="">Everyone</option><option value="Chery">Chery</option><option value="GAC">GAC</option><option value="Stakeholder">Stakeholders</option></select>
+      <select id="fType"><option value="">Everyone</option><option value="Chery">Chery</option><option value="GAC">GAC</option><option value="Stakeholder">Stakeholders</option><option value="Walk-in">Walk-ins (not on list)</option></select>
       <select id="fAtt"><option value="yes">Attending</option><option value="no">Declined</option><option value="in">Checked in</option><option value="park">Park inside</option><option value="">All responses</option></select>
       <button class="btn" id="exportBtn">Export CSV</button>
       <button class="btn" id="refreshBtn">Refresh</button>
@@ -204,6 +204,11 @@
       <h3>Invitation emails</h3>
       <p class="note" style="margin:0 0 14px">Sent from events@hml.ag through Resend. Each customer gets it once; sending again only reaches customers added since.</p>
       <div id="inviteBox"></div>
+    </div>
+    <div class="panel">
+      <h3>Day-before reminder</h3>
+      <p class="note" style="margin:0 0 14px">Send on Thursday 3 Dec. Goes to everyone attending with an email: their ticket QR again, directions, a "Send ticket to my WhatsApp" button, and a reserved-parking note for Park inside guests. Each guest gets it once; sending again only reaches new RSVPs.</p>
+      <div id="reminderBox"></div>
     </div>
     <div class="panel">
       <h3>Add a user</h3>

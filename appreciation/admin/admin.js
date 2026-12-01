@@ -86,7 +86,7 @@ async function loadAll() {
   if (g.error) return toast(g.error.message);
   guests = g.data; orgs = o.data || [];
   renderStats(s.data || []); renderGuests(); renderOrgs();
-  if (isAdmin) { loadStaff(); loadInvites(); }
+  if (isAdmin) { loadStaff(); loadInvites(); loadReminders(); }
 }
 
 function renderStats(rows) {
@@ -104,7 +104,7 @@ function renderStats(rows) {
 function filtered() {
   const q = $('search').value.trim().toLowerCase(), t = $('fType').value, a = $('fAtt').value;
   return guests.filter(g => {
-    if (t === 'Stakeholder' ? g.type !== 'Stakeholder' : t && (g.type !== 'Customer' || g.brand !== t)) return false;
+    if (t === 'Stakeholder' ? g.type !== 'Stakeholder' : t === 'Walk-in' ? g.type !== 'Walk-in' : t && (g.type === 'Stakeholder' || g.brand !== t)) return false;
     if (a === 'yes' && !g.attending) return false;
     if (a === 'no' && g.attending) return false;
     if (a === 'in' && !g.checked_in_at) return false;
@@ -113,7 +113,7 @@ function filtered() {
     return [g.name, g.ticket, g.email, g.appr_orgs?.name].some(v => String(v || '').toLowerCase().includes(q));
   });
 }
-const brandPill = g => g.type === 'Stakeholder' ? '<span class="pill stake">Stakeholder</span>' : `<span class="pill ${g.brand === 'GAC' ? 'gac' : 'chery'}">${esc(g.brand)}</span>`;
+const brandPill = g => g.type === 'Stakeholder' ? '<span class="pill stake">Stakeholder</span>' : g.type === 'Walk-in' ? '<span class="pill warn">Walk-in</span>' : `<span class="pill ${g.brand === 'GAC' ? 'gac' : 'chery'}">${esc(g.brand)}</span>`;
 const parkPill = g => g.park_inside ? '<span class="pill park">Park inside</span>' : '';
 const parkBtn = g => isAdmin && g.attending ? `<button class="btn small${g.park_inside ? ' on' : ''}" data-park="${g.id}" data-v="${g.park_inside ? 0 : 1}">${g.park_inside ? '✓ Park inside' : 'Park inside'}</button>` : '';
 const emailPill = g => !g.attending ? '' : /^Sent/.test(g.email_status || '') ? '<span class="pill ok">Ticket emailed</span>' : g.email_status ? `<span class="pill no" title="${esc(g.email_status)}">Email failed</span>` : '<span class="pill warn">Not emailed</span>';
@@ -131,7 +131,7 @@ function renderGuests() {
         ${g.appr_orgs?.name ? `<span>${esc(g.appr_orgs.name)}</span>` : ''}
         <span>${esc(g.email || 'no email')}${g.email_updated ? ' <span class="pill warn">new</span>' : ''}</span>
         ${emailPill(g)}
-        ${g.source && g.source.startsWith('staff') ? '<span>via WhatsApp/phone</span>' : ''}
+        ${g.source && g.source.startsWith('staff') ? '<span>via WhatsApp/phone</span>' : ''}${g.source === 'walk-in' ? '<span class="pill warn">Walk-in at gate</span>' : ''}
         ${g.note ? `<span>“${esc(g.note)}”</span>` : ''}
       </div>
     </div>`).join('') : '<div class="empty">No guests match.</div>';
@@ -312,6 +312,33 @@ document.addEventListener('click', async e => {
     const r = await fn('send_invites', { brand: d.invall });
     toast(r.ok ? `Sent ${r.sent} invitation${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
     loadInvites();
+  }
+});
+
+/* ---------- day-before reminders (admins only) ---------- */
+async function loadReminders() {
+  const { data } = await sb.from('appr_reminders').select('guest_id, status, test, sent_at').eq('test', false).eq('status', 'Sent');
+  const done = new Set((data || []).map(r => r.guest_id));
+  const eligible = guests.filter(g => g.attending && (g.email || orgs.find(o => o.id === g.org_id)?.contact_email));
+  const left = eligible.filter(g => !done.has(g.id)).length;
+  const noEmail = guests.filter(g => g.attending && !eligible.includes(g)).length;
+  $('reminderBox').innerHTML = `<div class="row"><div><span class="name">Reminder</span> <span class="pill">${done.size}/${eligible.length} sent</span>${noEmail ? ` <span class="pill warn">${noEmail} attending with no email</span>` : ''}</div>
+    <div class="acts"><button class="btn small" data-remtest="GAC">Test (GAC)</button> <button class="btn small" data-remtest="Chery">Test (Chery)</button> <button class="btn small" data-remtest="Both" data-park="1">Test (stakeholder, park inside)</button>
+    ${left ? ` <button class="btn small primary" data-remall="1">Send to ${left} guest${left > 1 ? 's' : ''}</button>` : ''}</div></div>`;
+}
+document.addEventListener('click', async e => {
+  const d = e.target.dataset || {};
+  if (d.remtest) {
+    e.target.disabled = true;
+    const r = await fn('send_reminders', { test_to: me, brand: d.remtest, ...(d.park ? { park: true } : {}) });
+    e.target.disabled = false;
+    toast(r.ok ? `Test sent to ${me}` : `Not sent (${r.error || 'failed'})`);
+  }
+  if (d.remall && confirmInline(e.target)) {
+    e.target.disabled = true; e.target.textContent = 'Sending…';
+    const r = await fn('send_reminders', {});
+    toast(r.ok ? `Sent ${r.sent} reminder${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
+    loadReminders();
   }
 });
 
