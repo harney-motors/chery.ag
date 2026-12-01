@@ -86,7 +86,7 @@ async function loadAll() {
   if (g.error) return toast(g.error.message);
   guests = g.data; orgs = o.data || [];
   renderStats(s.data || []); renderGuests(); renderOrgs();
-  if (isAdmin) loadStaff();
+  if (isAdmin) { loadStaff(); loadInvites(); }
 }
 
 function renderStats(rows) {
@@ -266,6 +266,38 @@ $('addForm').onsubmit = async e => {
   picked = null; e.target.reset(); e.target.hidden = true; $('aPlusField').hidden = true; $('cResults').innerHTML = ''; $('cSearch').value = '';
   loadAll();
 };
+
+/* ---------- invitation emails (admins only) ---------- */
+async function loadInvites() {
+  const [c, s] = await Promise.all([
+    sb.from('appr_customers').select('brand, email'),
+    sb.from('appr_invites').select('brand, status, test, customer_id'),
+  ]);
+  const cust = c.data || [], sent = (s.data || []).filter(r => !r.test && r.status === 'Sent');
+  $('inviteBox').innerHTML = ['Chery', 'GAC'].map(b => {
+    const withEmail = cust.filter(x => (x.brand === b || x.brand === 'Both') && x.email).length;
+    const done = new Set(sent.filter(r => r.brand === b).map(r => r.customer_id)).size;
+    const left = Math.max(0, withEmail - done);
+    return `<div class="row"><div><span class="name">${b}</span> <span class="pill">${done}/${withEmail} sent</span></div>
+      <div class="acts"><button class="btn small" data-invtest="${b}">Send test to me</button>
+      ${left ? `<button class="btn small primary" data-invall="${b}">Send to ${left} customer${left > 1 ? 's' : ''}</button>` : ''}</div></div>`;
+  }).join('');
+}
+document.addEventListener('click', async e => {
+  const d = e.target.dataset || {};
+  if (d.invtest) {
+    e.target.disabled = true;
+    const r = await fn('send_invites', { brand: d.invtest, test_to: me, first_name: 'Asbert' });
+    e.target.disabled = false;
+    toast(r.ok ? `Test sent to ${me}` : `Not sent (${r.error || 'failed'})`);
+  }
+  if (d.invall && confirmInline(e.target)) {
+    e.target.disabled = true; e.target.textContent = 'Sending…';
+    const r = await fn('send_invites', { brand: d.invall });
+    toast(r.ok ? `Sent ${r.sent} invitation${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
+    loadInvites();
+  }
+});
 
 /* ---------- users (admins only) ---------- */
 async function loadStaff() {
