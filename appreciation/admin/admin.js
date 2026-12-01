@@ -8,7 +8,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEATS = { Financial: 3, Insurance: 1, Other: 1 };
-let guests = [], orgs = [], picked = null, timer = null;
+let guests = [], orgs = [], picked = null, timer = null, isAdmin = false, me = '';
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
 function view(name) { ['signinView', 'deniedView', 'appView'].forEach(v => { $(v).hidden = v !== name; }); }
@@ -65,8 +65,11 @@ async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { $('who').hidden = true; return view('signinView'); }
   $('whoEmail').textContent = session.user.email; $('who').hidden = false;
-  const { data: staff } = await sb.from('appr_staff').select('email, role').limit(1);
-  if (!staff || !staff.length) return view('deniedView');
+  me = session.user.email.toLowerCase();
+  const { data: mine } = await sb.from('appr_staff').select('email, role').eq('email', me).maybeSingle();
+  if (!mine) return view('deniedView');
+  isAdmin = mine.role === 'admin';
+  $('teamTab').hidden = !isAdmin;
   view('appView');
   await loadAll();
   clearInterval(timer); timer = setInterval(loadAll, 30000);
@@ -83,6 +86,7 @@ async function loadAll() {
   if (g.error) return toast(g.error.message);
   guests = g.data; orgs = o.data || [];
   renderStats(s.data || []); renderGuests(); renderOrgs();
+  if (isAdmin) loadStaff();
 }
 
 function renderStats(rows) {
@@ -117,7 +121,7 @@ function renderGuests() {
   $('guestList').innerHTML = list.length ? list.map(g => `
     <div class="row">
       <div><span class="name">${esc(g.name)}</span> ${brandPill(g)} ${g.attending ? '' : '<span class="pill no">Declined</span>'} ${g.checked_in_at ? '<span class="pill ok">Checked in</span>' : ''}</div>
-      <div class="acts">${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}</div>
+      <div class="acts">${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}${isAdmin ? ` <button class="btn small danger" data-delrsvp="${g.id}">Remove RSVP</button>` : ''}</div>
       <div class="sub">
         <span class="mono">${esc(g.ticket)}</span>
         ${g.attending ? `<span>Party of ${g.party_size}${g.plus_one_name ? ` (+ ${esc(g.plus_one_name)})` : ''}${g.arrived_guests ? ' · +1 arrived' : ''}</span>` : ''}
@@ -207,6 +211,14 @@ document.addEventListener('click', async e => {
     loadAll();
   }
   if (d.delatt && confirmInline(e.target)) { const { error } = await sb.from('appr_guests').delete().eq('id', d.delatt); toast(error ? error.message : 'Removed'); loadAll(); }
+  if (d.delrsvp && confirmInline(e.target)) {
+    const { error, count } = await sb.from('appr_guests').delete({ count: 'exact' }).eq('id', d.delrsvp);
+    toast(error ? error.message : count ? 'RSVP removed. Their ticket no longer works; they can RSVP again.' : 'Not removed'); loadAll();
+  }
+  if (d.delstaff && confirmInline(e.target)) {
+    const { error, count } = await sb.from('appr_staff').delete({ count: 'exact' }).eq('email', d.delstaff);
+    toast(error ? error.message : count ? 'User removed' : 'Not removed'); loadStaff();
+  }
   if (d.delorg && confirmInline(e.target)) { const { error } = await sb.from('appr_orgs').delete().eq('id', d.delorg); toast(error ? error.message : 'Organisation removed'); loadAll(); }
 });
 // Two-tap confirm without browser dialogs
@@ -253,6 +265,25 @@ $('addForm').onsubmit = async e => {
   toast(r.attending === 'Yes' ? `Saved · ticket ${r.ticket}${r.emailSent ? ' emailed' : ' (email failed)'}` : 'Saved as not attending');
   picked = null; e.target.reset(); e.target.hidden = true; $('aPlusField').hidden = true; $('cResults').innerHTML = ''; $('cSearch').value = '';
   loadAll();
+};
+
+/* ---------- users (admins only) ---------- */
+async function loadStaff() {
+  const { data, error } = await sb.from('appr_staff').select('email, name, role, created_at').order('role').order('name');
+  if (error) return toast(error.message);
+  $('staffList').innerHTML = (data || []).map(s => `<div class="row">
+      <div><span class="name">${esc(s.name || s.email)}</span> ${s.role === 'admin' ? '<span class="pill ok">Admin</span>' : '<span class="pill">Staff</span>'}</div>
+      <div class="acts">${s.role === 'staff' && s.email !== me ? `<button class="btn small danger" data-delstaff="${esc(s.email)}">Remove</button>` : ''}</div>
+      <div class="sub"><span>${esc(s.email)}</span></div>
+    </div>`).join('');
+}
+$('staffForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('sEmail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return toast('Enter a valid email');
+  const { error } = await sb.from('appr_staff').insert({ email, name: $('sName').value.trim(), role: 'staff' });
+  if (error) return toast(error.code === '23505' ? 'That email is already a user' : error.message);
+  e.target.reset(); toast(`${email} added. They can sign in now.`); loadStaff();
 };
 
 /* ---------- tabs ---------- */

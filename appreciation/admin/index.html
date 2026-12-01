@@ -138,6 +138,7 @@
     <button class="tab" role="tab" aria-selected="true" data-tab="guests">Guests</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="stake">Stakeholders</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="add">Add RSVP</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="team" id="teamTab" hidden>Users</button>
   </div>
 
   <!-- Guests -->
@@ -193,6 +194,22 @@
         <button class="btn primary" type="submit" id="addBtn">Save and send ticket</button>
       </form>
     </div>
+  </section>
+
+  <!-- Users (admins only) -->
+  <section data-panel="team" hidden>
+    <div class="panel">
+      <h3>Add a user</h3>
+      <p class="note" style="margin:0 0 14px">They sign in on the admin and door pages with a code sent to this email.</p>
+      <form id="staffForm">
+        <div class="grid2">
+          <div class="field"><label for="sName">Name</label><input id="sName" required maxlength="80"></div>
+          <div class="field"><label for="sEmail">Work email</label><input id="sEmail" type="email" required autocapitalize="none"></div>
+        </div>
+        <button class="btn primary" type="submit">Add user</button>
+      </form>
+    </div>
+    <div class="list" id="staffList"></div>
   </section>
 </main>
 
