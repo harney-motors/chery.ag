@@ -62,6 +62,11 @@
   .acts .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 10px; font-size: 14px; cursor: pointer; }
 
+  .park { margin: 14px 0 0; padding: 16px; border-radius: 14px; background: #f5b84b; color: #111; display: flex; align-items: center; gap: 14px; }
+  .park .p { font-family: var(--disp); font-size: 54px; line-height: .8; width: 56px; height: 56px; display: grid; place-items: center; border: 4px solid #111; border-radius: 10px; flex: none; }
+  .park strong { font-family: var(--disp); font-size: 38px; letter-spacing: .04em; line-height: 1; display: block; }
+  .park span { font-size: 14px; font-weight: 700; }
+  .park-chip { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 800; letter-spacing: .05em; padding: 3px 8px; border-radius: 6px; background: #f5b84b; color: #111; }
   .signin { margin: 12vh 16px 0; padding: 24px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
   .signin h1 { font-family: var(--disp); font-size: 42px; margin: 0 0 6px; letter-spacing: .03em; font-weight: 400; }
   .signin p { color: var(--muted); margin: 0 0 18px; }
@@ -117,6 +122,7 @@
     <p class="status" id="sStatus"></p>
     <p class="gname" id="sName"></p>
     <p class="meta" id="sMeta"></p>
+    <div class="park" id="sPark" hidden><div class="p">P</div><div><strong>Park inside</strong><span>Direct this car to the inner lot</span></div></div>
     <div class="plus" id="sPlus" hidden></div>
     <div class="acts" id="sActs"></div>
   </div>

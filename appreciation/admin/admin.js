@@ -79,7 +79,7 @@ async function boot() {
 /* ---------- data ---------- */
 async function loadAll() {
   const [g, o, s] = await Promise.all([
-    sb.from('appr_guests').select('id, ticket, type, brand, name, email, attending, guests, party_size, plus_one_name, email_status, email_updated, checked_in_at, arrived_guests, note, source, org_id, appr_orgs(name)').order('updated_at', { ascending: false }).limit(5000),
+    sb.from('appr_guests').select('id, ticket, type, brand, name, email, attending, guests, party_size, plus_one_name, email_status, email_updated, checked_in_at, arrived_guests, note, source, org_id, park_inside, appr_orgs(name)').order('updated_at', { ascending: false }).limit(5000),
     sb.from('appr_orgs').select('*').order('name'),
     sb.from('appr_summary').select('*'),
   ]);
@@ -108,11 +108,14 @@ function filtered() {
     if (a === 'yes' && !g.attending) return false;
     if (a === 'no' && g.attending) return false;
     if (a === 'in' && !g.checked_in_at) return false;
+    if (a === 'park' && !g.park_inside) return false;
     if (!q) return true;
     return [g.name, g.ticket, g.email, g.appr_orgs?.name].some(v => String(v || '').toLowerCase().includes(q));
   });
 }
 const brandPill = g => g.type === 'Stakeholder' ? '<span class="pill stake">Stakeholder</span>' : `<span class="pill ${g.brand === 'GAC' ? 'gac' : 'chery'}">${esc(g.brand)}</span>`;
+const parkPill = g => g.park_inside ? '<span class="pill park">Park inside</span>' : '';
+const parkBtn = g => isAdmin && g.attending ? `<button class="btn small${g.park_inside ? ' on' : ''}" data-park="${g.id}" data-v="${g.park_inside ? 0 : 1}">${g.park_inside ? '✓ Park inside' : 'Park inside'}</button>` : '';
 const emailPill = g => !g.attending ? '' : /^Sent/.test(g.email_status || '') ? '<span class="pill ok">Ticket emailed</span>' : g.email_status ? `<span class="pill no" title="${esc(g.email_status)}">Email failed</span>` : '<span class="pill warn">Not emailed</span>';
 
 function renderGuests() {
@@ -120,8 +123,8 @@ function renderGuests() {
   $('count').textContent = `${list.length} ${list.length === 1 ? 'row' : 'rows'} · ${list.reduce((n, g) => n + (g.attending ? g.party_size : 0), 0)} people`;
   $('guestList').innerHTML = list.length ? list.map(g => `
     <div class="row">
-      <div><span class="name">${esc(g.name)}</span> ${brandPill(g)} ${g.attending ? '' : '<span class="pill no">Declined</span>'} ${g.checked_in_at ? '<span class="pill ok">Checked in</span>' : ''}</div>
-      <div class="acts">${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}${isAdmin ? ` <button class="btn small danger" data-delrsvp="${g.id}">Remove RSVP</button>` : ''}</div>
+      <div><span class="name">${esc(g.name)}</span> ${brandPill(g)} ${g.attending ? '' : '<span class="pill no">Declined</span>'} ${g.checked_in_at ? '<span class="pill ok">Checked in</span>' : ''} ${parkPill(g)}</div>
+      <div class="acts">${parkBtn(g)} ${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}${isAdmin ? ` <button class="btn small danger" data-delrsvp="${g.id}">Remove RSVP</button>` : ''}</div>
       <div class="sub">
         <span class="mono">${esc(g.ticket)}</span>
         ${g.attending ? `<span>Party of ${g.party_size}${g.plus_one_name ? ` (+ ${esc(g.plus_one_name)})` : ''}${g.arrived_guests ? ' · +1 arrived' : ''}</span>` : ''}
@@ -147,7 +150,7 @@ document.addEventListener('click', async e => {
 });
 
 $('exportBtn').onclick = () => {
-  const cols = ['ticket', 'type', 'brand', 'organisation', 'name', 'plus_one_name', 'email', 'email_updated', 'attending', 'party_size', 'checked_in_at', 'arrived_guests', 'email_status', 'note'];
+  const cols = ['ticket', 'type', 'brand', 'organisation', 'name', 'park_inside', 'plus_one_name', 'email', 'email_updated', 'attending', 'party_size', 'checked_in_at', 'arrived_guests', 'email_status', 'note'];
   const rows = filtered().map(g => ({ ...g, organisation: g.appr_orgs?.name || '' }));
   const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => {
     let v = String(r[c] ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v;
@@ -182,8 +185,9 @@ function renderOrgs() {
           <button class="btn small danger" data-delorg="${o.id}">Remove</button>
         </div>
       </div>
-      ${people.map(p => `<div class="att"><div class="who2"><div><strong>${esc(p.name)}</strong> <span class="mono note">${esc(p.ticket)}</span></div><div class="note">${esc(p.email || 'uses contact email')} ${emailPill(p)}</div></div>
+      ${people.map(p => `<div class="att"><div class="who2"><div><strong>${esc(p.name)}</strong> <span class="mono note">${esc(p.ticket)}</span> ${parkPill(p)}</div><div class="note">${esc(p.email || 'uses contact email')} ${emailPill(p)}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          ${parkBtn(p)}
           ${p.attending ? `<button class="btn small" data-resend="${p.id}">${/^Sent/.test(p.email_status || '') ? 'Resend ticket' : 'Send ticket'}</button>` : ''}
           ${p.checked_in_at ? '<span class="pill ok">In</span>' : `<button class="btn small danger" data-delatt="${p.id}">Remove</button>`}
         </div></div>`).join('')}
@@ -221,6 +225,11 @@ document.addEventListener('click', async e => {
   if (d.delstaff && confirmInline(e.target)) {
     const { error, count } = await sb.from('appr_staff').delete({ count: 'exact' }).eq('email', d.delstaff);
     toast(error ? error.message : count ? 'User removed' : 'Not removed'); loadStaff();
+  }
+  if (d.park) {
+    e.target.disabled = true;
+    const { error } = await sb.from('appr_guests').update({ park_inside: d.v === '1' }).eq('id', d.park);
+    toast(error ? error.message : d.v === '1' ? 'Marked: park inside' : 'Park inside removed'); loadAll();
   }
   if (d.seat) {
     const { error } = await sb.from('appr_orgs').update({ seats: +d.n }).eq('id', d.seat);

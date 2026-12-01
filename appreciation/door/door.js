@@ -129,16 +129,16 @@ $('manualForm').onsubmit = async e => {
 };
 async function search(q) {
   const plate = q.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const byName = sb.from('appr_guests').select('ticket, name, plus_one_name, type, brand, attending, checked_in_at, appr_orgs(name)').or(`name.ilike.%${q.replace(/[%_,()]/g, '')}%,plus_one_name.ilike.%${q.replace(/[%_,()]/g, '')}%`).limit(10);
+  const byName = sb.from('appr_guests').select('ticket, name, plus_one_name, type, brand, attending, checked_in_at, park_inside, appr_orgs(name)').or(`name.ilike.%${q.replace(/[%_,()]/g, '')}%,plus_one_name.ilike.%${q.replace(/[%_,()]/g, '')}%`).limit(10);
   const [n, c] = await Promise.all([byName, /\d/.test(plate) ? sb.from('appr_customers').select('id').ilike('plate', `%${plate}%`).limit(5) : Promise.resolve({ data: [] })]);
   let rows = n.data || [];
   if (c.data?.length) {
-    const { data } = await sb.from('appr_guests').select('ticket, name, plus_one_name, type, brand, attending, checked_in_at, appr_orgs(name)').in('customer_id', c.data.map(x => x.id));
+    const { data } = await sb.from('appr_guests').select('ticket, name, plus_one_name, type, brand, attending, checked_in_at, park_inside, appr_orgs(name)').in('customer_id', c.data.map(x => x.id));
     rows = rows.concat((data || []).filter(d => !rows.some(r => r.ticket === d.ticket)));
   }
   $('results').innerHTML = rows.length ? rows.map(r => `<button class="res" data-t="${esc(r.ticket)}">
       <span><strong>${esc(r.name)}</strong>${r.plus_one_name ? ` <span style="color:var(--muted)">+ ${esc(r.plus_one_name)}</span>` : ''}
-      <small>${esc(r.ticket)} · ${r.type === 'Stakeholder' ? esc(r.appr_orgs?.name || 'Stakeholder') : esc(r.brand)}${r.attending ? '' : ' · declined'}</small></span>
+      <small>${esc(r.ticket)} · ${r.type === 'Stakeholder' ? esc(r.appr_orgs?.name || 'Stakeholder') : esc(r.brand)}${r.attending ? '' : ' · declined'}</small>${r.park_inside ? '<span class="park-chip">P · Park inside</span>' : ''}</span>
       ${r.checked_in_at ? '<span class="tag in">In</span>' : '<span class="tag">Not in</span>'}</button>`).join('')
     : '<p style="color:var(--muted);margin:0">No one found. Check the spelling or try their plate.</p>';
 }
@@ -148,7 +148,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-t]')
 async function handleTicket(code) {
   if (busy) return; busy = true;
   if (!TICKET_RE.test(code)) { busy = false; beep(false); return show('bad', 'Not a ticket', 'This code isn\'t an event ticket.', '', null); }
-  const { data: g, error } = await sb.from('appr_guests').select('ticket, type, brand, name, plus_one_name, guests, arrived_guests, attending, checked_in_at, checked_in_by, appr_orgs(name)').eq('ticket', code).maybeSingle();
+  const { data: g, error } = await sb.from('appr_guests').select('ticket, type, brand, name, plus_one_name, guests, arrived_guests, attending, checked_in_at, checked_in_by, park_inside, appr_orgs(name)').eq('ticket', code).maybeSingle();
   if (error) { busy = false; return show('bad', 'Connection problem', esc(error.message), '', null); }
   if (!g) { beep(false); return show('bad', 'Not on the list', `No ticket <span class="mono">${esc(code)}</span>.`, '', null); }
   if (!g.attending) { beep(false); return show('bad', 'Declined', '', g, null); }
@@ -173,7 +173,7 @@ async function doCheckIn(code, mode) {
   const g = { ...r, organisation: r.organisation };
   refreshCount();
   if (r.status === 'checked_in' || r.status === 'plus_one_in') {
-    beep(true);
+    beep(true); if (r.park_inside && navigator.vibrate) setTimeout(() => navigator.vibrate([200, 100, 200]), 200);
     const what = r.status === 'plus_one_in' ? `+1 ${esc(r.plus_one_name || '')} admitted` : r.arrived_guests ? 'Party of 2 admitted' : 'Admitted';
     return show('ok', 'Welcome', what, g, [['Undo', async () => { await sb.rpc('appr_undo_check_in', { p_ticket: code }); refreshCount(); closeSheet(); }]]);
   }
@@ -193,6 +193,8 @@ function show(kind, status, metaHtml, g, actions, sticky) {
   const org = g?.appr_orgs?.name || g?.organisation;
   const label = g ? (g.type === 'Stakeholder' ? (org || 'Stakeholder') : `${g.brand} owner`) : '';
   $('sMeta').innerHTML = [label && esc(label), g?.ticket && `<span class="mono">${esc(g.ticket)}</span>`, metaHtml].filter(Boolean).join(' · ');
+  const park = !!(g && g.park_inside && g.attending !== false && kind !== 'bad');
+  $('sPark').hidden = !park;
   const hasPlus = g && g.guests > 0;
   $('sPlus').hidden = !hasPlus;
   if (hasPlus) $('sPlus').innerHTML = `+1: <strong>${esc(g.plus_one_name || 'guest (unnamed)')}</strong> · ${g.arrived_guests >= g.guests ? 'arrived' : 'not arrived yet'}`;
@@ -204,7 +206,7 @@ function show(kind, status, metaHtml, g, actions, sticky) {
     actions[+a.dataset.act][1]();
   };
   $('sheet').hidden = false;
-  if (!sticky && kind === 'ok') autoClose = setTimeout(closeSheet, 3500);   // keep the queue moving
+  if (!sticky && !park && kind === 'ok') autoClose = setTimeout(closeSheet, 3500);   // keep the queue moving
 }
 function closeSheet() { clearTimeout(autoClose); $('sheet').hidden = true; busy = false; $('manual').value = ''; if (!stream) $('manual').focus(); }
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });

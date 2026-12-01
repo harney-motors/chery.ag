@@ -79,6 +79,8 @@
   .pill.ok { color: var(--ok); border-color: rgba(62,207,142,.4); }
   .pill.no { color: var(--bad); border-color: rgba(255,107,107,.4); }
   .pill.warn { color: var(--warn); border-color: rgba(245,184,75,.4); }
+  .pill.park { color: #111; background: #f5b84b; border-color: #f5b84b; }
+  .btn.small.on { border-color: #f5b84b; color: #f5b84b; }
   .pill.chery { color: #c9ad8f; } .pill.gac { color: #ff6b75; } .pill.stake { color: #8fb4ff; }
   .empty { padding: 30px; text-align: center; color: var(--muted); border: 1px dashed var(--line-2); border-radius: 10px; }
 
@@ -146,7 +148,7 @@
     <div class="toolbar">
       <input id="search" type="search" placeholder="Search name, ticket, email, organisation…" autocomplete="off">
       <select id="fType"><option value="">Everyone</option><option value="Chery">Chery</option><option value="GAC">GAC</option><option value="Stakeholder">Stakeholders</option></select>
-      <select id="fAtt"><option value="yes">Attending</option><option value="no">Declined</option><option value="in">Checked in</option><option value="">All responses</option></select>
+      <select id="fAtt"><option value="yes">Attending</option><option value="no">Declined</option><option value="in">Checked in</option><option value="park">Park inside</option><option value="">All responses</option></select>
       <button class="btn" id="exportBtn">Export CSV</button>
       <button class="btn" id="refreshBtn">Refresh</button>
     </div>
