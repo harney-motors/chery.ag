@@ -121,10 +121,11 @@ const emailPill = g => !g.attending ? '' : /^Sent/.test(g.email_status || '') ? 
 function renderGuests() {
   const list = filtered();
   $('count').textContent = `${list.length} ${list.length === 1 ? 'row' : 'rows'} · ${list.reduce((n, g) => n + (g.attending ? g.party_size : 0), 0)} people`;
+  if (editing && $('guestList').querySelector('form.editg')) return; // don't redraw under an open edit
   $('guestList').innerHTML = list.length ? list.map(g => `
-    <div class="row">
+    <div class="row" data-gid="${g.id}">
       <div><span class="name">${esc(g.name)}</span> ${brandPill(g)} ${g.attending ? '' : '<span class="pill no">Declined</span>'} ${g.checked_in_at ? '<span class="pill ok">Checked in</span>' : ''} ${parkPill(g)}</div>
-      <div class="acts">${parkBtn(g)} ${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}${isAdmin ? ` <button class="btn small danger" data-delrsvp="${g.id}">Remove RSVP</button>` : ''}</div>
+      <div class="acts"><button class="btn small" data-edit="${g.id}">Edit</button> ${parkBtn(g)} ${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}${isAdmin ? ` <button class="btn small danger" data-delrsvp="${g.id}">Remove RSVP</button>` : ''}</div>
       <div class="sub">
         <span class="mono">${esc(g.ticket)}</span>
         ${g.attending ? `<span>Party of ${g.party_size}${g.plus_one_name ? ` (+ ${esc(g.plus_one_name)})` : ''}${g.arrived_guests ? ' · +1 arrived' : ''}</span>` : ''}
@@ -174,6 +175,7 @@ $('orgForm').onsubmit = async e => {
 };
 
 function renderOrgs() {
+  if (editing && $('orgList').querySelector('form.editg')) return; // don't redraw under an open edit
   // Keep anything typed into the Add attendee boxes (and the cursor) across the 30-second refresh.
   const typed = {}, act = document.activeElement;
   let focus = null;
@@ -192,8 +194,9 @@ function renderOrgs() {
           <button class="btn small danger" data-delorg="${o.id}">Remove</button>
         </div>
       </div>
-      ${people.map(p => `<div class="att"><div class="who2"><div><strong>${esc(p.name)}</strong> <span class="mono note">${esc(p.ticket)}</span> ${parkPill(p)}</div><div class="note">${esc(p.email || 'uses contact email')} ${emailPill(p)}</div></div>
+      ${people.map(p => `<div class="att" data-gid="${p.id}"><div class="who2"><div><strong>${esc(p.name)}</strong> <span class="mono note">${esc(p.ticket)}</span> ${parkPill(p)}</div><div class="note">${esc(p.email || 'uses contact email')} ${emailPill(p)}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <button class="btn small" data-edit="${p.id}">Edit</button>
           ${parkBtn(p)}
           ${p.attending ? `<button class="btn small" data-resend="${p.id}">${/^Sent/.test(p.email_status || '') ? 'Resend ticket' : 'Send ticket'}</button>` : ''}
           ${p.checked_in_at ? '<span class="pill ok">In</span>' : `<button class="btn small danger" data-delatt="${p.id}">Remove</button>`}
@@ -329,6 +332,61 @@ document.addEventListener('click', async e => {
     toast(r.ok ? `Sent ${r.sent} invitation${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
     loadInvites();
   }
+});
+
+/* ---------- edit a guest ---------- */
+let editing = null;
+function openEdit(id, rowEl) {
+  document.querySelectorAll('form.editg').forEach(f => f.remove());
+  const g = guests.find(x => x.id === id); if (!g) return;
+  editing = id;
+  const plus = g.type !== 'Stakeholder' && g.attending;
+  rowEl.insertAdjacentHTML('afterend', `<form class="editg panel" data-id="${g.id}" style="margin:8px 0 14px">
+    <div class="grid2">
+      <div class="field"><label>Name</label><input name="gname" required maxlength="80" value="${esc(g.name)}"></div>
+      <div class="field"><label>Email</label><input name="email" type="email" autocapitalize="none" value="${esc(g.email || '')}" placeholder="${g.type === 'Stakeholder' ? 'Blank = organisation contact' : ''}"></div>
+      ${plus ? `<div class="field"><label>+1 name (blank = no guest)</label><input name="plus" maxlength="80" value="${esc(g.plus_one_name || '')}"></div>` : ''}
+      <div class="field"><label>Note</label><input name="note" maxlength="300" value="${esc(g.note || '')}"></div>
+    </div>
+    ${g.attending ? `<label class="note" style="display:flex;gap:8px;align-items:center;margin:4px 0 12px"><input type="checkbox" name="send" checked style="width:auto"> If the email changes, send the ticket to the new address</label>` : ''}
+    <div style="display:flex;gap:8px"><button class="btn small primary" type="submit">Save</button><button class="btn small" type="button" data-editcancel="1">Cancel</button></div>
+    <p class="note" data-msg></p>
+  </form>`);
+  rowEl.nextElementSibling.querySelector('input[name=gname]').focus();
+}
+function closeEdit() { editing = null; document.querySelectorAll('form.editg').forEach(f => f.remove()); loadAll(); }
+document.addEventListener('submit', async e => {
+  const f = e.target; if (!f.classList.contains('editg')) return;
+  e.preventDefault();
+  const g = guests.find(x => x.id === f.dataset.id); if (!g) return closeEdit();
+  const msg = t => (f.querySelector('[data-msg]').textContent = t);
+  const name = f.elements.gname.value.replace(/\s+/g, ' ').trim(), email = f.elements.email.value.trim().toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return msg('Check the email address.');
+  if (g.type === 'Customer' && g.attending && !email) return msg('Attending customers need an email for their ticket.');
+  const upd = { name, email: email || null, note: f.elements.note.value.trim() || null };
+  if (f.elements.plus) {
+    const plus = f.elements.plus.value.replace(/\s+/g, ' ').trim();
+    if (plus && plus.split(' ').length < 2) return msg("Add the guest's first and last name.");
+    upd.plus_one_name = plus || null; upd.guests = plus ? 1 : 0;
+    if (!plus && g.arrived_guests) upd.arrived_guests = 0;
+  }
+  const changed = (email || '') !== String(g.email || '').toLowerCase();
+  f.querySelector('[type=submit]').disabled = true;
+  const { error } = await sb.from('appr_guests').update(upd).eq('id', g.id);
+  if (error) { f.querySelector('[type=submit]').disabled = false; return msg(error.message); }
+  let note = 'Saved';
+  if (changed && g.attending) {
+    if (f.elements.send && f.elements.send.checked) {
+      const r = await fn('resend', { guest_id: g.id });
+      note = r.ok ? 'Saved · ticket sent to the new email' : `Saved · ticket not sent (${r.error || 'failed'})`;
+    } else note = 'Saved · email changed, ticket not yet sent';
+  }
+  toast(note); closeEdit();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]');
+  if (b) return openEdit(b.dataset.edit, b.closest('[data-gid]'));
+  if (e.target.closest('[data-editcancel]')) closeEdit();
 });
 
 /* ---------- day-before reminders (admins only) ---------- */
