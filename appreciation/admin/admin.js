@@ -142,7 +142,7 @@ document.addEventListener('click', async e => {
   e.target.disabled = true;
   const r = await fn('resend', { guest_id: id });
   e.target.disabled = false;
-  toast(r.ok ? 'Ticket re-sent' : `Not sent (${r.error || 'email failed'})`);
+  toast(r.ok ? 'Ticket sent' : `Not sent (${r.error || 'email failed'})`);
   loadAll();
 });
 
@@ -183,7 +183,10 @@ function renderOrgs() {
         </div>
       </div>
       ${people.map(p => `<div class="att"><div class="who2"><div><strong>${esc(p.name)}</strong> <span class="mono note">${esc(p.ticket)}</span></div><div class="note">${esc(p.email || 'uses contact email')} ${emailPill(p)}</div></div>
-        ${p.checked_in_at ? '<span class="pill ok">In</span>' : `<button class="btn small danger" data-delatt="${p.id}">Remove</button>`}</div>`).join('')}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          ${p.attending ? `<button class="btn small" data-resend="${p.id}">${/^Sent/.test(p.email_status || '') ? 'Resend ticket' : 'Send ticket'}</button>` : ''}
+          ${p.checked_in_at ? '<span class="pill ok">In</span>' : `<button class="btn small danger" data-delatt="${p.id}">Remove</button>`}
+        </div></div>`).join('')}
       ${people.length < o.seats ? `<form class="addatt" data-org="${o.id}" data-brand="${esc(o.brand)}">
         <input name="n" placeholder="Attendee name" required><input name="e" type="email" placeholder="Attendee email (optional)">
         <button class="btn small" type="submit">Add attendee</button></form>` : ''}
@@ -199,7 +202,7 @@ document.addEventListener('submit', async e => {
     email: f.e.value.trim() || null, attending: true, source: 'stakeholder',
   });
   if (error) return toast(error.message);
-  toast('Attendee added'); loadAll();
+  toast('Attendee added. Tap Send ticket when ready.'); loadAll();
 });
 document.addEventListener('click', async e => {
   const d = e.target.dataset || {};
