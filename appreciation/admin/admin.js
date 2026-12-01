@@ -174,6 +174,13 @@ $('orgForm').onsubmit = async e => {
 };
 
 function renderOrgs() {
+  // Keep anything typed into the Add attendee boxes (and the cursor) across the 30-second refresh.
+  const typed = {}, act = document.activeElement;
+  let focus = null;
+  document.querySelectorAll('#orgList form.addatt').forEach(f => {
+    typed[f.dataset.org] = { n: f.n.value, e: f.e.value };
+    if (f.contains(act)) focus = { org: f.dataset.org, name: act.name, start: act.selectionStart, end: act.selectionEnd };
+  });
   $('orgList').innerHTML = orgs.length ? orgs.map(o => {
     const people = guests.filter(g => g.org_id === o.id);
     const unsent = people.filter(p => p.attending && !/^Sent/.test(p.email_status || '')).length;
@@ -196,6 +203,14 @@ function renderOrgs() {
         <button class="btn small" type="submit">Add attendee</button></form>` : ''}
     </div>`;
   }).join('') : '<div class="empty">No organisations yet. Add banks and insurers above.</div>';
+  document.querySelectorAll('#orgList form.addatt').forEach(f => {
+    const t = typed[f.dataset.org]; if (!t) return;
+    f.n.value = t.n; f.e.value = t.e;
+    if (focus && focus.org === f.dataset.org && f[focus.name]) {
+      const el = f[focus.name]; el.focus();
+      try { el.setSelectionRange(focus.start, focus.end); } catch (_) {}
+    }
+  });
 }
 
 document.addEventListener('submit', async e => {
@@ -206,6 +221,7 @@ document.addEventListener('submit', async e => {
     email: f.e.value.trim() || null, attending: true, source: 'stakeholder',
   });
   if (error) return toast(error.message);
+  f.reset();
   toast('Attendee added. Tap Send ticket when ready.'); loadAll();
 });
 document.addEventListener('click', async e => {
