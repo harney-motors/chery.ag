@@ -43,16 +43,6 @@ $('copyBtn').addEventListener('click', async () => {
   toast('Address and map link copied');
 });
 
-/* ---------- WhatsApp RSVP (pre-filled message) ---------- */
-function waLink() {
-  const lines = [
-    `Hi! I'd like to RSVP for the ${CONFIG.brand} Customer Appreciation Evening on Friday 4 December (5–7pm).`, '',
-    'Name: ', 'License plate: ', 'Attending: Yes', 'Guests: 0', 'Email for my ticket: ',
-  ];
-  return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
-}
-document.querySelectorAll('.js-wa').forEach(a => { a.href = waLink(); });
-
 /* ---------- Mobile action bar: hidden while the same buttons are on screen ---------- */
 const bar = $('actionbar'), visible = new Set();
 const io = new IntersectionObserver(entries => {
@@ -81,8 +71,8 @@ async function call(payload) {
 }
 const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
 const ERR = {
-  no_match: "Those details don't match our records. Check them and try again, or use <strong>RSVP on WhatsApp</strong> below.",
-  locked: 'Too many attempts. Please try again in an hour, or use <strong>RSVP on WhatsApp</strong> below.',
+  no_match: "Those details don't match our records. Check them and try again.",
+  locked: 'Too many attempts. Please try again in an hour.',
   incomplete: 'Please fill in all the details shown.',
   expired: 'Your session timed out. Please confirm your details again.',
   email_required: 'Please add an email address so we can send your ticket.',
@@ -90,7 +80,7 @@ const ERR = {
   guest_name_required: 'Please add your guest\'s first and last name.',
   not_configured: 'RSVP is not connected yet. Add the Supabase URL and anon key to CONFIG.',
 };
-const errHtml = c => ERR[c] || 'Something went wrong on our side. Please try again, or use <strong>RSVP on WhatsApp</strong> below.';
+const errHtml = c => ERR[c] || 'Something went wrong on our side. Please try again.';
 
 /* ---------- Step 1: one detail, then two checks ---------- */
 // Same rules as the Edge Function (logic.ts → detectKind / CHECKS)

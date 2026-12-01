@@ -318,11 +318,6 @@
           <button class="btn" type="submit" id="findBtn">Continue</button>
           <div class="msg" id="findMsg" role="alert"></div>
         </form>
-        <div class="or">or</div>
-        <a class="btn wa js-wa" href="#" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3ZM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg>
-          RSVP on WhatsApp
-        </a>
       </div>
 
       <!-- Step 2: respond -->
@@ -492,16 +487,6 @@ $('copyBtn').addEventListener('click', async () => {
   toast('Address and map link copied');
 });
 
-/* ---------- WhatsApp RSVP (pre-filled message) ---------- */
-function waLink() {
-  const lines = [
-    `Hi! I'd like to RSVP for the ${CONFIG.brand} Customer Appreciation Evening on Friday 4 December (5–7pm).`, '',
-    'Name: ', 'License plate: ', 'Attending: Yes', 'Guests: 0', 'Email for my ticket: ',
-  ];
-  return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
-}
-document.querySelectorAll('.js-wa').forEach(a => { a.href = waLink(); });
-
 /* ---------- Mobile action bar: hidden while the same buttons are on screen ---------- */
 const bar = $('actionbar'), visible = new Set();
 const io = new IntersectionObserver(entries => {
@@ -530,8 +515,8 @@ async function call(payload) {
 }
 const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
 const ERR = {
-  no_match: "Those details don't match our records. Check them and try again, or use <strong>RSVP on WhatsApp</strong> below.",
-  locked: 'Too many attempts. Please try again in an hour, or use <strong>RSVP on WhatsApp</strong> below.',
+  no_match: "Those details don't match our records. Check them and try again.",
+  locked: 'Too many attempts. Please try again in an hour.',
   incomplete: 'Please fill in all the details shown.',
   expired: 'Your session timed out. Please confirm your details again.',
   email_required: 'Please add an email address so we can send your ticket.',
@@ -539,7 +524,7 @@ const ERR = {
   guest_name_required: 'Please add your guest\'s first and last name.',
   not_configured: 'RSVP is not connected yet. Add the Supabase URL and anon key to CONFIG.',
 };
-const errHtml = c => ERR[c] || 'Something went wrong on our side. Please try again, or use <strong>RSVP on WhatsApp</strong> below.';
+const errHtml = c => ERR[c] || 'Something went wrong on our side. Please try again.';
 
 /* ---------- Step 1: one detail, then two checks ---------- */
 // Same rules as the Edge Function (logic.ts → detectKind / CHECKS)
