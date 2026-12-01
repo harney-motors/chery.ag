@@ -79,12 +79,12 @@
     <div class="signin">
       <h1>Door sign-in</h1>
       <p>Event staff only.</p>
-      <button class="btn primary" id="googleBtn">Continue with Google</button>
-      <div class="divider">OR</div>
-      <form id="magicForm" style="display:grid;gap:10px">
-        <input id="magicEmail" type="email" placeholder="Work email" autocomplete="email" required>
-        <button class="btn" type="submit">Email me a sign-in link</button>
+      <form id="codeForm" style="display:grid;gap:10px" novalidate>
+        <input id="staffEmail" type="email" placeholder="Work email" autocomplete="email" inputmode="email" autocapitalize="none" required>
+        <div id="codeStep" hidden><input id="staffCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6-digit code from your email"></div>
+        <button class="btn primary" type="submit" id="codeBtn">Email me a code</button>
       </form>
+      <button type="button" class="linkbtn" id="changeEmail" hidden>Use a different email</button>
       <p id="signinMsg" style="margin:12px 0 0"></p>
     </div>
   </section>

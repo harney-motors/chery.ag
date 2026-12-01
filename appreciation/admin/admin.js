@@ -24,11 +24,39 @@ async function fn(action, body = {}) {
 }
 
 /* ---------- auth ---------- */
-$('googleBtn').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-$('magicForm').onsubmit = async e => {
+$('codeForm').onsubmit = async e => {
   e.preventDefault();
-  const { error } = await sb.auth.signInWithOtp({ email: $('magicEmail').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
-  $('signinMsg').textContent = error ? error.message : 'Check your email for the sign-in link.';
+  const say = t => { $('signinMsg').textContent = t; };
+  if ($('codeStep').hidden) {
+    const email = $('staffEmail').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return say('Enter your work email.');
+    $('codeBtn').disabled = true; say('Sending…');
+    let r;
+    try {
+      r = await fetch(`${SUPABASE_URL}/functions/v1/appreciation`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        body: JSON.stringify({ action: 'staff_send_code', email }),
+      }).then(x => x.json());
+    } catch (_) { r = { ok: false }; }
+    $('codeBtn').disabled = false;
+    if (!r.ok) return say(r.error === 'locked' ? 'Too many codes requested. Try again in an hour.' : 'Could not send a code. Try again.');
+    $('staffEmail').readOnly = true; $('codeStep').hidden = false; $('changeEmail').hidden = false;
+    $('codeBtn').textContent = 'Sign in';
+    say(`If ${email} is on the staff list, a code is on its way. Check your inbox.`);
+    $('staffCode').focus();
+  } else {
+    const token = $('staffCode').value.replace(/\D/g, '');
+    if (token.length < 6) return say('Enter the code from your email.');
+    $('codeBtn').disabled = true; say('Checking…');
+    const { error } = await sb.auth.verifyOtp({ email: $('staffEmail').value.trim().toLowerCase(), token, type: 'email' });
+    $('codeBtn').disabled = false;
+    if (error) return say('That code is wrong or has expired. Request a new one.');
+    say(''); boot();
+  }
+};
+$('changeEmail').onclick = () => {
+  $('staffEmail').readOnly = false; $('codeStep').hidden = true; $('changeEmail').hidden = true;
+  $('staffCode').value = ''; $('codeBtn').textContent = 'Email me a code'; $('signinMsg').textContent = ''; $('staffEmail').focus();
 };
 const signOut = async () => { await sb.auth.signOut(); location.reload(); };
 $('signOut').onclick = signOut; $('signOut2').onclick = signOut;
@@ -43,7 +71,7 @@ async function boot() {
   await loadAll();
   clearInterval(timer); timer = setInterval(loadAll, 30000);
 }
-sb.auth.onAuthStateChange((evt) => { if (evt === 'SIGNED_IN' || evt === 'SIGNED_OUT') boot(); });
+
 
 /* ---------- data ---------- */
 async function loadAll() {

@@ -116,12 +116,12 @@
   <div class="signin">
     <h1>Staff sign-in</h1>
     <p>For CMS Auto Mall staff on the event team.</p>
-    <button class="btn primary" style="width:100%" id="googleBtn">Continue with Google</button>
-    <div class="divider">or</div>
-    <form id="magicForm">
-      <div class="field"><label for="magicEmail">Work email</label><input id="magicEmail" type="email" autocomplete="email" required></div>
-      <button class="btn" style="width:100%" type="submit">Email me a sign-in link</button>
+    <form id="codeForm" novalidate>
+      <div class="field"><label for="staffEmail">Work email</label><input id="staffEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" required></div>
+      <div class="field" id="codeStep" hidden><label for="staffCode">Code from your email</label><input id="staffCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6-digit code"></div>
+      <button class="btn primary" style="width:100%" type="submit" id="codeBtn">Email me a code</button>
     </form>
+    <button type="button" class="btn small" id="changeEmail" style="margin-top:10px" hidden>Use a different email</button>
     <p class="note" id="signinMsg" style="margin:14px 0 0"></p>
   </div>
 </section>
