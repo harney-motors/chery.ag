@@ -1,0 +1,236 @@
+/* Staff admin page for the Appreciation Evening. External because the site CSP forbids inline script. */
+/* ============ CONFIG ============ */
+const SUPABASE_URL = 'https://wqlvyeuqaejbtsrlbpvt.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxbHZ5ZXVxYWVqYnRzcmxicHZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNTAyMTcsImV4cCI6MjA5NDcyNjIxN30.VUpoxQHiEaz9gmZNLLikIcjAfSW5LpqVkRfdrOkKMcM';
+/* ================================ */
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SEATS = { Financial: 3, Insurance: 1, Other: 1 };
+let guests = [], orgs = [], picked = null, timer = null;
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
+function view(name) { ['signinView', 'deniedView', 'appView'].forEach(v => { $(v).hidden = v !== name; }); }
+
+async function fn(action, body = {}) {
+  const { data: { session } } = await sb.auth.getSession();
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/appreciation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token}` },
+    body: JSON.stringify({ action, ...body }),
+  });
+  return res.json();
+}
+
+/* ---------- auth ---------- */
+$('googleBtn').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+$('magicForm').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithOtp({ email: $('magicEmail').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+  $('signinMsg').textContent = error ? error.message : 'Check your email for the sign-in link.';
+};
+const signOut = async () => { await sb.auth.signOut(); location.reload(); };
+$('signOut').onclick = signOut; $('signOut2').onclick = signOut;
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('who').hidden = true; return view('signinView'); }
+  $('whoEmail').textContent = session.user.email; $('who').hidden = false;
+  const { data: staff } = await sb.from('appr_staff').select('email, role').limit(1);
+  if (!staff || !staff.length) return view('deniedView');
+  view('appView');
+  await loadAll();
+  clearInterval(timer); timer = setInterval(loadAll, 30000);
+}
+sb.auth.onAuthStateChange((evt) => { if (evt === 'SIGNED_IN' || evt === 'SIGNED_OUT') boot(); });
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [g, o, s] = await Promise.all([
+    sb.from('appr_guests').select('id, ticket, type, brand, name, email, attending, guests, party_size, plus_one_name, email_status, email_updated, checked_in_at, arrived_guests, note, source, org_id, appr_orgs(name)').order('updated_at', { ascending: false }).limit(5000),
+    sb.from('appr_orgs').select('*').order('name'),
+    sb.from('appr_summary').select('*'),
+  ]);
+  if (g.error) return toast(g.error.message);
+  guests = g.data; orgs = o.data || [];
+  renderStats(s.data || []); renderGuests(); renderOrgs();
+}
+
+function renderStats(rows) {
+  const by = Object.fromEntries(rows.map(r => [r.segment, r]));
+  const seg = (k, label) => {
+    const r = by[k] || { attending: 0, expected_headcount: 0, declined: 0, checked_in: 0, plus_ones_arrived: 0, new_emails: 0 };
+    return `<div class="stat"><h3>${label}</h3><div class="big">${r.expected_headcount}<small>expected</small></div>
+      <div class="rows"><span><b>${r.attending}</b> RSVPs · <b>${r.declined}</b> declined</span><span><b>${r.checked_in}</b> checked in · <b>${r.plus_ones_arrived}</b> +1s</span>${k !== 'Stakeholders' ? `<span><b>${r.new_emails}</b> new emails</span>` : ''}</div></div>`;
+  };
+  const tot = rows.reduce((a, r) => ({ e: a.e + r.expected_headcount, i: a.i + r.checked_in + r.plus_ones_arrived }), { e: 0, i: 0 });
+  $('stats').innerHTML = seg('Chery', 'Chery') + seg('GAC', 'GAC') + seg('Stakeholders', 'Stakeholders') +
+    `<div class="stat"><h3>Total</h3><div class="big">${tot.e}<small>expected</small></div><div class="rows"><span><b>${tot.i}</b> people in the room</span></div></div>`;
+}
+
+function filtered() {
+  const q = $('search').value.trim().toLowerCase(), t = $('fType').value, a = $('fAtt').value;
+  return guests.filter(g => {
+    if (t === 'Stakeholder' ? g.type !== 'Stakeholder' : t && (g.type !== 'Customer' || g.brand !== t)) return false;
+    if (a === 'yes' && !g.attending) return false;
+    if (a === 'no' && g.attending) return false;
+    if (a === 'in' && !g.checked_in_at) return false;
+    if (!q) return true;
+    return [g.name, g.ticket, g.email, g.appr_orgs?.name].some(v => String(v || '').toLowerCase().includes(q));
+  });
+}
+const brandPill = g => g.type === 'Stakeholder' ? '<span class="pill stake">Stakeholder</span>' : `<span class="pill ${g.brand === 'GAC' ? 'gac' : 'chery'}">${esc(g.brand)}</span>`;
+const emailPill = g => !g.attending ? '' : /^Sent/.test(g.email_status || '') ? '<span class="pill ok">Ticket emailed</span>' : g.email_status ? `<span class="pill no" title="${esc(g.email_status)}">Email failed</span>` : '<span class="pill warn">Not emailed</span>';
+
+function renderGuests() {
+  const list = filtered();
+  $('count').textContent = `${list.length} ${list.length === 1 ? 'row' : 'rows'} · ${list.reduce((n, g) => n + (g.attending ? g.party_size : 0), 0)} people`;
+  $('guestList').innerHTML = list.length ? list.map(g => `
+    <div class="row">
+      <div><span class="name">${esc(g.name)}</span> ${brandPill(g)} ${g.attending ? '' : '<span class="pill no">Declined</span>'} ${g.checked_in_at ? '<span class="pill ok">Checked in</span>' : ''}</div>
+      <div class="acts">${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}</div>
+      <div class="sub">
+        <span class="mono">${esc(g.ticket)}</span>
+        ${g.attending ? `<span>Party of ${g.party_size}${g.plus_one_name ? ` (+ ${esc(g.plus_one_name)})` : ''}${g.arrived_guests ? ' · +1 arrived' : ''}</span>` : ''}
+        ${g.appr_orgs?.name ? `<span>${esc(g.appr_orgs.name)}</span>` : ''}
+        <span>${esc(g.email || 'no email')}${g.email_updated ? ' <span class="pill warn">new</span>' : ''}</span>
+        ${emailPill(g)}
+        ${g.source && g.source.startsWith('staff') ? '<span>via WhatsApp/phone</span>' : ''}
+        ${g.note ? `<span>“${esc(g.note)}”</span>` : ''}
+      </div>
+    </div>`).join('') : '<div class="empty">No guests match.</div>';
+}
+['search', 'fType', 'fAtt'].forEach(id => $(id).addEventListener('input', renderGuests));
+$('refreshBtn').onclick = () => loadAll().then(() => toast('Updated'));
+
+document.addEventListener('click', async e => {
+  const id = e.target.dataset?.resend;
+  if (!id) return;
+  e.target.disabled = true;
+  const r = await fn('resend', { guest_id: id });
+  e.target.disabled = false;
+  toast(r.ok ? 'Ticket re-sent' : `Not sent (${r.error || 'email failed'})`);
+  loadAll();
+});
+
+$('exportBtn').onclick = () => {
+  const cols = ['ticket', 'type', 'brand', 'organisation', 'name', 'plus_one_name', 'email', 'email_updated', 'attending', 'party_size', 'checked_in_at', 'arrived_guests', 'email_status', 'note'];
+  const rows = filtered().map(g => ({ ...g, organisation: g.appr_orgs?.name || '' }));
+  const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => {
+    let v = String(r[c] ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v;
+    return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  }).join(','))).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `appreciation-guests-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+
+/* ---------- stakeholders ---------- */
+$('oCat').onchange = () => { $('oSeats').value = SEATS[$('oCat').value]; };
+$('orgForm').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await sb.from('appr_orgs').insert({
+    name: $('oName').value.trim(), category: $('oCat').value, seats: +$('oSeats').value || 1, brand: $('oBrand').value,
+    contact_name: $('oContact').value.trim() || null, contact_email: $('oEmail').value.trim() || null,
+  });
+  if (error) return toast(error.message);
+  e.target.reset(); $('oSeats').value = 3; toast('Organisation added'); loadAll();
+};
+
+function renderOrgs() {
+  $('orgList').innerHTML = orgs.length ? orgs.map(o => {
+    const people = guests.filter(g => g.org_id === o.id);
+    const unsent = people.filter(p => p.attending && !/^Sent/.test(p.email_status || '')).length;
+    return `<div class="org">
+      <div class="org-head">
+        <div><h4>${esc(o.name)}</h4><div class="meta">${esc(o.category)} · <span class="mono">${people.length}/${o.seats}</span> named · ${esc(o.contact_name || 'no contact')}${o.contact_email ? ' · ' + esc(o.contact_email) : ''}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${unsent ? `<button class="btn small primary" data-send="${o.id}">Send ${unsent} ticket${unsent > 1 ? 's' : ''}</button>` : ''}
+          <button class="btn small danger" data-delorg="${o.id}">Remove</button>
+        </div>
+      </div>
+      ${people.map(p => `<div class="att"><div class="who2"><div><strong>${esc(p.name)}</strong> <span class="mono note">${esc(p.ticket)}</span></div><div class="note">${esc(p.email || 'uses contact email')} ${emailPill(p)}</div></div>
+        ${p.checked_in_at ? '<span class="pill ok">In</span>' : `<button class="btn small danger" data-delatt="${p.id}">Remove</button>`}</div>`).join('')}
+      ${people.length < o.seats ? `<form class="addatt" data-org="${o.id}" data-brand="${esc(o.brand)}">
+        <input name="n" placeholder="Attendee name" required><input name="e" type="email" placeholder="Attendee email (optional)">
+        <button class="btn small" type="submit">Add attendee</button></form>` : ''}
+    </div>`;
+  }).join('') : '<div class="empty">No organisations yet. Add banks and insurers above.</div>';
+}
+
+document.addEventListener('submit', async e => {
+  const f = e.target; if (!f.classList.contains('addatt')) return;
+  e.preventDefault();
+  const { error } = await sb.from('appr_guests').insert({
+    type: 'Stakeholder', brand: f.dataset.brand, org_id: f.dataset.org, name: f.n.value.trim(),
+    email: f.e.value.trim() || null, attending: true, source: 'stakeholder',
+  });
+  if (error) return toast(error.message);
+  toast('Attendee added'); loadAll();
+});
+document.addEventListener('click', async e => {
+  const d = e.target.dataset || {};
+  if (d.send) {
+    e.target.disabled = true;
+    const r = await fn('send_tickets', { org_id: d.send });
+    const failed = (r.results || []).filter(x => !x.ok);
+    toast(!r.ok ? `Not sent (${r.error})` : failed.length ? `${failed.length} not sent: ${failed.map(f => f.name).join(', ')}` : 'Tickets sent');
+    loadAll();
+  }
+  if (d.delatt && confirmInline(e.target)) { const { error } = await sb.from('appr_guests').delete().eq('id', d.delatt); toast(error ? error.message : 'Removed'); loadAll(); }
+  if (d.delorg && confirmInline(e.target)) { const { error } = await sb.from('appr_orgs').delete().eq('id', d.delorg); toast(error ? error.message : 'Organisation removed'); loadAll(); }
+});
+// Two-tap confirm without browser dialogs
+function confirmInline(btn) {
+  if (btn.dataset.armed) return true;
+  const label = btn.textContent; btn.dataset.armed = '1'; btn.textContent = 'Tap again to confirm';
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 3000);
+  return false;
+}
+
+/* ---------- Add RSVP (WhatsApp / phone) ---------- */
+let searchT;
+$('cSearch').addEventListener('input', () => {
+  clearTimeout(searchT);
+  searchT = setTimeout(async () => {
+    const q = $('cSearch').value.trim();
+    if (q.length < 2) { $('cResults').innerHTML = ''; return; }
+    const digits = q.replace(/\D/g, ''), plate = q.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let query = sb.from('appr_customers').select('id, name, phone, email, plate, brand').limit(8);
+    query = digits.length >= 4 && !/[a-z]/i.test(q) ? query.like('n_phone', `%${digits.slice(-7)}%`)
+      : /\d/.test(q) ? query.ilike('plate', `%${plate}%`)
+      : query.ilike('name', `%${q.replace(/[%_]/g, '')}%`);
+    const { data } = await query;
+    $('cResults').innerHTML = (data || []).map(c => `<button type="button" class="result" data-pick='${esc(JSON.stringify(c))}'>
+      <strong>${esc(c.name)}</strong> <span class="note">${esc(c.plate || '')} · ${esc(c.phone || '')} · ${esc(c.brand || '')}</span></button>`).join('') || '<div class="note">No customers found.</div>';
+  }, 250);
+});
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-pick]'); if (!btn) return;
+  picked = JSON.parse(btn.dataset.pick);
+  document.querySelectorAll('.result').forEach(r => r.classList.toggle('sel', r === btn));
+  $('cPicked').textContent = picked.name; $('aEmail').value = picked.email || '';
+  if (picked.brand) $('aBrand').value = picked.brand;
+  $('addForm').hidden = false;
+});
+$('aGuests').onchange = () => { $('aPlusField').hidden = $('aGuests').value === '0'; };
+$('addForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!picked) return;
+  $('addBtn').disabled = true;
+  const r = await fn('staff_rsvp', { customer_id: picked.id, brand: $('aBrand').value, attending: $('aAtt').value, guests: $('aGuests').value, plus_one_name: $('aPlus').value.trim(), email: $('aEmail').value.trim(), note: $('aNote').value.trim() || 'RSVP by WhatsApp/phone' });
+  $('addBtn').disabled = false;
+  if (!r.ok) return toast(r.error === 'email_required' ? 'Add an email so we can send the ticket' : r.error === 'guest_name_required' ? "Add the guest's first and last name" : `Not saved (${r.error})`);
+  toast(r.attending === 'Yes' ? `Saved · ticket ${r.ticket}${r.emailSent ? ' emailed' : ' (email failed)'}` : 'Saved as not attending');
+  picked = null; e.target.reset(); e.target.hidden = true; $('aPlusField').hidden = true; $('cResults').innerHTML = ''; $('cSearch').value = '';
+  loadAll();
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+  document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+});
+
+boot();

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Appreciation Evening · Guest list</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d0f12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/appreciation/vendor/supabase-2.120.0.js" defer></script>
+<style>
+  :root {
+    --bg: #0d0f12; --panel: #15181d; --panel-2: #1b1f26; --line: #262b33; --line-2: #343a44;
+    --text: #e9ebee; --muted: #8b93a0; --accent: #a4896c; --red: #e81828; --ok: #3ecf8e; --warn: #f5b84b; --bad: #ff6b6b;
+    --mono: 'JetBrains Mono', ui-monospace, monospace; --disp: 'Bebas Neue', 'Manrope', sans-serif; --sans: 'Manrope', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+  header { position: sticky; top: 0; z-index: 20; background: rgba(13,15,18,.95); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
+  .brandline { font-family: var(--disp); font-size: 26px; letter-spacing: .04em; line-height: 1; }
+  .brandline small { display: block; font-family: var(--sans); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .who { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .brandline { white-space: nowrap; }
+  @media (max-width: 600px) { #whoEmail { display: none; } .brandline { font-size: 22px; } }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-2); cursor: pointer; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
+  .btn.danger { color: var(--bad); }
+  .btn[disabled] { opacity: .5; cursor: wait; }
+  input, select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 8px; font-size: 16px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  .field { margin-bottom: 14px; }
+  .grid2 { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+
+  /* sign-in */
+  .signin { max-width: 380px; margin: 12vh auto 0; padding: 28px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .signin h1 { font-family: var(--disp); font-size: 40px; letter-spacing: .03em; margin: 0 0 4px; line-height: 1; }
+  .signin p { color: var(--muted); margin: 0 0 22px; }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: var(--muted); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 18px 0; }
+  @media (min-width: 800px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .stat h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .stat .big { font-family: var(--mono); font-size: 30px; font-weight: 600; line-height: 1; }
+  .stat .big small { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .stat .rows { margin-top: 10px; font-size: 12.5px; color: var(--muted); display: grid; gap: 2px; }
+  .stat .rows b { font-family: var(--mono); color: var(--text); font-weight: 600; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; }
+  .tab { padding: 12px 14px; border: 0; background: none; color: var(--muted); font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .toolbar input { flex: 1 1 220px; }
+  .toolbar select { flex: 0 1 160px; }
+
+  /* guest list: cards on phones, table on desktop */
+  .list { display: grid; gap: 8px; }
+  .row { display: grid; gap: 4px 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; grid-template-columns: 1fr auto; }
+  .row .name { font-weight: 700; }
+  .row .sub { grid-column: 1 / -1; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .row .acts { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: start; gap: 6px; }
+  .mono { font-family: var(--mono); }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; border: 1px solid var(--line-2); }
+  .pill.ok { color: var(--ok); border-color: rgba(62,207,142,.4); }
+  .pill.no { color: var(--bad); border-color: rgba(255,107,107,.4); }
+  .pill.warn { color: var(--warn); border-color: rgba(245,184,75,.4); }
+  .pill.chery { color: #c9ad8f; } .pill.gac { color: #ff6b75; } .pill.stake { color: #8fb4ff; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); border: 1px dashed var(--line-2); border-radius: 10px; }
+
+  /* stakeholders */
+  .org { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .org-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: start; }
+  .org h4 { margin: 0; font-size: 17px; }
+  .org .meta { font-size: 13px; color: var(--muted); }
+  .att { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .att .who2 { min-width: 0; }
+  .att .who2 div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .addatt { display: grid; gap: 8px; grid-template-columns: 1fr; margin-top: 10px; }
+  @media (min-width: 640px) { .addatt { grid-template-columns: 1fr 1fr auto; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .panel h3 { margin: 0 0 14px; font-family: var(--disp); font-size: 24px; letter-spacing: .03em; font-weight: 400; }
+  .results { display: grid; gap: 6px; margin: 8px 0 14px; }
+  .result { text-align: left; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg); cursor: pointer; }
+  .result:hover, .result.sel { border-color: var(--accent); }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; transition: all .2s; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-weight: 600; font-size: 14px; z-index: 50; pointer-events: none; max-width: 90vw; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .note { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brandline">Appreciation Evening<small>Fri 4 Dec · Guest list</small></div>
+    <div class="who" id="who" hidden><span id="whoEmail"></span><button class="btn small" id="signOut">Sign out</button></div>
+  </div>
+</header>
+
+<!-- sign in -->
+<section class="wrap" id="signinView" hidden>
+  <div class="signin">
+    <h1>Staff sign-in</h1>
+    <p>For CMS Auto Mall staff on the event team.</p>
+    <button class="btn primary" style="width:100%" id="googleBtn">Continue with Google</button>
+    <div class="divider">or</div>
+    <form id="magicForm">
+      <div class="field"><label for="magicEmail">Work email</label><input id="magicEmail" type="email" autocomplete="email" required></div>
+      <button class="btn" style="width:100%" type="submit">Email me a sign-in link</button>
+    </form>
+    <p class="note" id="signinMsg" style="margin:14px 0 0"></p>
+  </div>
+</section>
+
+<section class="wrap" id="deniedView" hidden>
+  <div class="signin"><h1>No access</h1><p id="deniedMsg">This account isn't on the event staff list. Ask an admin to add you.</p><button class="btn" id="signOut2">Sign out</button></div>
+</section>
+
+<!-- app -->
+<main class="wrap" id="appView" hidden>
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="guests">Guests</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="stake">Stakeholders</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="add">Add RSVP</button>
+  </div>
+
+  <!-- Guests -->
+  <section data-panel="guests">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search name, ticket, email, organisation…" autocomplete="off">
+      <select id="fType"><option value="">Everyone</option><option value="Chery">Chery</option><option value="GAC">GAC</option><option value="Stakeholder">Stakeholders</option></select>
+      <select id="fAtt"><option value="yes">Attending</option><option value="no">Declined</option><option value="in">Checked in</option><option value="">All responses</option></select>
+      <button class="btn" id="exportBtn">Export CSV</button>
+      <button class="btn" id="refreshBtn">Refresh</button>
+    </div>
+    <p class="note" id="count" style="margin:0 0 8px"></p>
+    <div class="list" id="guestList"></div>
+  </section>
+
+  <!-- Stakeholders -->
+  <section data-panel="stake" hidden>
+    <div class="panel">
+      <h3>Add organisation</h3>
+      <form id="orgForm">
+        <div class="grid2">
+          <div class="field"><label for="oName">Organisation</label><input id="oName" required></div>
+          <div class="grid2">
+            <div class="field"><label for="oCat">Category</label><select id="oCat"><option>Financial</option><option>Insurance</option><option>Other</option></select></div>
+            <div class="field"><label for="oSeats">Seats</label><input id="oSeats" type="number" min="1" max="10" value="3" inputmode="numeric"></div>
+          </div>
+          <div class="field"><label for="oContact">Direct contact</label><input id="oContact" placeholder="Name"></div>
+          <div class="field"><label for="oEmail">Contact email</label><input id="oEmail" type="email" placeholder="Tickets go here if an attendee has no email"></div>
+          <div class="field"><label for="oBrand">Invite from</label><select id="oBrand"><option value="Both">Chery &amp; GAC</option><option>Chery</option><option>GAC</option></select></div>
+        </div>
+        <button class="btn primary" type="submit">Add organisation</button>
+      </form>
+    </div>
+    <div class="list" id="orgList"></div>
+  </section>
+
+  <!-- Add RSVP (WhatsApp / phone) -->
+  <section data-panel="add" hidden>
+    <div class="panel">
+      <h3>Record an RSVP from WhatsApp or phone</h3>
+      <div class="field"><label for="cSearch">Find the customer</label><input id="cSearch" type="search" placeholder="Name, plate or phone" autocomplete="off"></div>
+      <div class="results" id="cResults"></div>
+      <form id="addForm" hidden>
+        <p style="margin:0 0 14px">Customer: <strong id="cPicked"></strong></p>
+        <div class="grid2">
+          <div class="field"><label for="aBrand">Event page</label><select id="aBrand"><option>Chery</option><option>GAC</option></select></div>
+          <div class="field"><label for="aAtt">Response</label><select id="aAtt"><option value="Yes">Attending</option><option value="No">Not attending</option></select></div>
+          <div class="field"><label for="aGuests">Guests</label><select id="aGuests"><option value="0">Just them</option><option value="1">+1 guest</option></select></div>
+          <div class="field" id="aPlusField" hidden><label for="aPlus">Guest's full name</label><input id="aPlus" maxlength="80"></div>
+          <div class="field"><label for="aEmail">Email for the ticket</label><input id="aEmail" type="email"></div>
+        </div>
+        <div class="field"><label for="aNote">Note</label><input id="aNote" placeholder="e.g. RSVP'd on WhatsApp"></div>
+        <button class="btn primary" type="submit" id="addBtn">Save and send ticket</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/appreciation/admin/admin.js" defer></script>
+</body>
+</html>

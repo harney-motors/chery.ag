@@ -132,13 +132,13 @@
   .card h2 { font-size: clamp(24px, 6.4vw, 34px); }
   .field { margin-bottom: 18px; }
   label.lbl { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--ink-soft); }
-  input[type=text], select, textarea {
+  input[type=text], input[type=email], select, textarea {
     width: 100%; min-height: 52px; padding: 13px 14px; font: inherit; font-size: 16px; /* 16px stops iOS zooming in */
     color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: var(--radius);
     appearance: none; -webkit-appearance: none; transition: border-color .15s, box-shadow .15s;
   }
   select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23555' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
-  input[type=text]:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--line); }
+  input[type=text]:focus, input[type=email]:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--line); }
   textarea { min-height: 84px; resize: vertical; }
   .hint { margin-top: 8px; font-size: 13px; color: var(--muted); }
   .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -150,13 +150,23 @@
   }
   .choice input:checked + label { background: var(--coal); border-color: var(--coal); color: #fff; }
   .choice input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .convoy { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--paper); cursor: pointer; }
-  .convoy input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--coal); flex: none; }
-  .convoy strong { display: block; font-size: 15px; line-height: 1.35; }
-  .convoy span { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .host { margin: -8px 0 26px; font-size: 13px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .host strong { display: block; margin-top: 2px; font-size: 22px; letter-spacing: .02em; text-transform: none; color: #fff; font-style: var(--h-style); }
   .stack { display: grid; gap: 10px; }
   .or { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
   .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .checks { margin: 4px 0 6px; padding: 16px 16px 2px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+  .checks-title { margin: 0 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .checks input { background: var(--card); }
+  .onfile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 14px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--paper); }
+  .onfile strong { font-size: 15px; word-break: break-all; }
+  .linkbtn { padding: 6px 0; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ticket { margin: 4px 0 20px; padding: 22px 18px 18px; border: 1px dashed var(--line-2); border-radius: 6px; text-align: center; background: #fff; }
+  .qr { width: min(240px, 70vw); margin: 0 auto; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .code { margin-top: 10px; font-size: 22px; font-weight: 700; letter-spacing: .18em; }
+  .party { margin-top: 2px; font-size: 13px; color: var(--muted); }
+  [hidden] { display: none !important; }
   .msg { display: none; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); font-size: 14px; }
   .msg.err { display: block; background: #fdecee; border: 1px solid #f3c2c8; color: #7a1020; }
   .msg .btn { margin-top: 12px; }
@@ -222,8 +232,7 @@
   /* ---------- larger screens ---------- */
   @media (min-width: 600px) {
     :root { --gutter: 32px; }
-    .facts { grid-template-columns: repeat(3, 1fr); }
-    .fact.wide { grid-column: auto; }
+    .facts { grid-template-columns: repeat(4, 1fr); max-width: 760px; }
     .hero-ctas { grid-template-columns: 1fr 1fr; }
     .card { padding: 34px 32px; }
     .venue-btns { grid-template-columns: 1fr 1fr; }
@@ -263,8 +272,10 @@
     <div class="facts">
       <div class="fact"><b>Date</b><span>Fri, 4 Dec</span></div>
       <div class="fact"><b>Time</b><span>5:00 – 7:00pm</span></div>
-      <div class="fact wide"><b>Venue</b><span>CMS Auto Mall</span></div>
+      <div class="fact"><b>Venue</b><span>CMS Auto Mall</span></div>
+      <div class="fact"><b>Dress code</b><span>Business casual</span></div>
     </div>
+    <p class="host">Hosted by <strong>Tian Winter</strong></p>
     <div class="hero-ctas">
       <a class="btn" href="#rsvp">RSVP now</a>
       <a class="btn ghost-light js-directions" href="https://maps.app.goo.gl/1bimHCRJ3NfzMdqA7" target="_blank" rel="noopener">
@@ -279,18 +290,33 @@
   <div class="wrap layout">
 
     <div class="card" aria-live="polite">
-      <!-- Step 1: find invitation -->
+      <!-- Step 1: verify -->
       <div class="step on" id="s1">
         <p class="kicker">RSVP</p>
         <h2>Find your invitation</h2>
-        <p class="sub">Enter your license plate or the phone number we have on file.</p>
+        <p class="sub">Enter one detail we have on file. We'll then ask two quick questions to confirm it's you.</p>
         <form id="findForm" novalidate>
           <div class="field">
-            <label class="lbl" for="q">License plate or phone number</label>
-            <input type="text" id="q" name="q" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="e.g. P 1234 or 268 555 1234">
-            <div class="hint">This invitation is for registered Chery owners.</div>
+            <label class="lbl" for="q">License plate, phone, email or full name</label>
+            <input type="text" id="q" name="q" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="e.g. P 1234, 268 555 1234 or Jane Smith">
+            <div class="hint" id="kindHint">This invitation is for registered Chery owners.</div>
           </div>
-          <button class="btn" type="submit" id="findBtn">Find my invitation</button>
+          <div id="checks" class="checks" hidden>
+            <p class="checks-title">Confirm it's you</p>
+            <div class="field" data-check="phone4" hidden>
+              <label class="lbl" for="c_phone4">Last 4 digits of your phone number</label>
+              <input type="text" id="c_phone4" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="••••">
+            </div>
+            <div class="field" data-check="plate" hidden>
+              <label class="lbl" for="c_plate">Your license plate</label>
+              <input type="text" id="c_plate" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. P 1234">
+            </div>
+            <div class="field" data-check="surname" hidden>
+              <label class="lbl" for="c_surname">Your last name</label>
+              <input type="text" id="c_surname" autocomplete="family-name" autocapitalize="words" spellcheck="false">
+            </div>
+          </div>
+          <button class="btn" type="submit" id="findBtn">Continue</button>
           <div class="msg" id="findMsg" role="alert"></div>
         </form>
         <div class="or">or</div>
@@ -318,14 +344,18 @@
               <label class="lbl" for="guests">Bringing a guest?</label>
               <select id="guests"></select>
             </div>
-            <div class="field">
-              <label class="convoy" for="convoy">
-                <input type="checkbox" id="convoy">
-                <div>
-                  <strong>I'd like to drive in the owners' convoy</strong>
-                  <span>We're selecting 10 Chery owners to drive to the venue together under police escort. You'd meet at a staging point around 4:00pm. We'll contact you to confirm if you're selected.</span>
-                </div>
-              </label>
+            <div class="field" id="plusOneField" hidden>
+              <label class="lbl" for="plusOne">Your guest's full name</label>
+              <input type="text" id="plusOne" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="First and last name">
+              <div class="hint">Your guest's name will be on the door list.</div>
+            </div>
+            <div class="field" id="emailOnFile" hidden>
+              <span class="lbl">Your ticket will be emailed to</span>
+              <div class="onfile"><strong id="maskedEmail"></strong><button type="button" class="linkbtn" id="changeEmail">Use a different email</button></div>
+            </div>
+            <div class="field" id="emailField" hidden>
+              <label class="lbl" for="email" id="emailLbl">Where should we email your ticket?</label>
+              <input type="email" id="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
             </div>
           </div>
           <div class="field">
@@ -334,20 +364,31 @@
           </div>
           <div class="stack">
             <button class="btn" type="submit" id="sendBtn">Confirm RSVP</button>
+            <button class="btn ghost" type="button" id="viewTicketBtn" hidden>View my ticket</button>
             <button class="btn ghost" type="button" id="backBtn">Not you? Start over</button>
           </div>
           <div class="msg" id="sendMsg" role="alert"></div>
         </form>
       </div>
 
-      <!-- Step 3: confirmation -->
+      <!-- Step 3: confirmation / ticket -->
       <div class="step" id="s3">
-        <div class="done-mark" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <div id="ticketBlock">
+          <p class="kicker" id="ticketKicker">Your ticket</p>
+          <h2 id="doneTitle">You're on the list</h2>
+          <p class="sub" id="doneSub"></p>
+          <div class="ticket">
+            <div class="qr" id="qr" role="img" aria-label="Ticket QR code"></div>
+            <div class="code" id="ticketCode"></div>
+            <div class="party" id="ticketParty"></div>
+          </div>
+          <ul class="summary" id="doneList"></ul>
         </div>
-        <h2 id="doneTitle">You're on the list</h2>
-        <p class="sub" id="doneSub"></p>
-        <ul class="summary" id="doneList"></ul>
+        <div id="declinedBlock" hidden>
+          <div class="done-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <h2 id="declTitle">Thanks for letting us know</h2>
+          <p class="sub">We're sorry you can't make it. If your plans change, you can update your response here.</p>
+        </div>
         <div class="stack">
           <button class="btn" type="button" id="calBtn">Add to calendar</button>
           <a class="btn ghost js-directions" href="https://maps.app.goo.gl/1bimHCRJ3NfzMdqA7" target="_blank" rel="noopener">Get directions</a>
@@ -356,17 +397,18 @@
       </div>
     </div>
 
+
     <aside class="side">
       <p class="kicker">The evening</p>
       <h2 style="margin-bottom:24px">Friday, 4 December</h2>
       <ul class="timeline">
-        <li><b>4:45pm</b><span>The owners' convoy arrives</span></li>
-        <li><b>5:00pm</b><span>Welcome and drinks</span></li>
-        <li><b>5:30pm</b><span>Owner stories and the official Chery launch</span></li>
+        <li><b>5:00pm</b><span>Arrivals and welcome drinks</span></li>
+        <li><b>5:30pm</b><span>Welcome, hosted by Tian Winter</span></li>
+        <li><b>5:50pm</b><span>The official Chery launch and a toast</span></li>
         <li><b>6:00pm</b><span>Food, music and the full Chery lineup</span></li>
         <li><b>7:00pm</b><span>Close</span></li>
       </ul>
-      <p class="press" style="margin-top:30px">Press and photographers will be at the event. By attending, you agree to appear in event photos and video.</p>
+      <p class="press" style="margin-top:30px"><strong>Dress code: business casual.</strong><br>Press and photographers will be at the event. By attending, you agree to appear in event photos and video.</p>
     </aside>
 
   </div>

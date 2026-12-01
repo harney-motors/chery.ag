@@ -463,13 +463,12 @@ THEME     = "#131619"                 # browser UI colour (matches the header)
 # Named here so the Content-Security-Policy connect-src stays in step with it.
 LEAD_ORIGIN = "https://wqlvyeuqaejbtsrlbpvt.supabase.co"
 
-# The invite-only /appreciation/ RSVP page posts to a Google Apps Script web
-# app and embeds a Google map. Apps Script answers a POST with a 302 to
-# script.googleusercontent.com and connect-src applies to redirect targets,
-# so both Google origins are required. The map iframe needs frame-src, which
-# otherwise falls back to default-src 'self' and is blocked. Drop both when
-# the event page is retired.
-RSVP_CONNECT = "https://script.google.com https://script.googleusercontent.com"
+# The invite-only /appreciation/ RSVP page (and, on chery.ag, the staff admin
+# and door pages) talk to the `appreciation` Edge Function and tables in the
+# same Supabase project as LEAD_ORIGIN, so connect-src needs nothing extra.
+# The map iframe needs frame-src, which otherwise falls back to default-src
+# 'self' and is blocked. Drop RSVP_FRAME when the event page is retired.
+RSVP_CONNECT = ""
 RSVP_FRAME   = "https://maps.google.com https://www.google.com"
 
 # ── Google Analytics 4 ──────────────────────────────────────────────────────
@@ -746,12 +745,9 @@ def build_404():
 # two copies must stay in step. Never hand-edit appreciation/index.html; change
 # the template or the APPRECIATION tokens below and re-run build.py.
 #
-# RSVP_ENDPOINT is the Apps Script web-app URL (Apps Script → Deploy → Web app
-# → /exec). While it is left as the placeholder the page's lookup reports
-# "not configured" rather than failing silently, so it is safe to ship early.
-# appreciation/_src/Code.gs is the backend that gets pasted into Apps Script;
-# MAX_GUESTS there must match CONFIG.maxGuests in the template.
-RSVP_ENDPOINT = "PASTE_APPS_SCRIPT_WEB_APP_URL_HERE"
+# The backend is the Supabase Edge Function `appreciation` (project
+# harney-motors-vmp); its URL and public anon key are in CONFIG inside the
+# template. MAX_GUESTS in the function must match CONFIG.maxGuests.
 
 APPRECIATION = {
     "BRAND": "Chery",
@@ -795,7 +791,6 @@ def build_appreciation():
     tokens["OG_IMAGE"] = abs_url(tokens["HERO"])
     for k, v in tokens.items():
         out = out.replace("{{" + k + "}}", v)
-    out = out.replace("PASTE_APPS_SCRIPT_WEB_APP_URL_HERE", RSVP_ENDPOINT)
     left = sorted(set(re.findall(r"\{\{[A-Z0-9_]+\}\}", out)))
     if left:
         raise SystemExit(f"appreciation/: unfilled tokens {left}")
@@ -815,8 +810,7 @@ def build_appreciation():
     out = out[:m.start()] + '<script src="/appreciation/app.js" defer></script>' + out[m.end():]
 
     (ROOT / "appreciation" / "index.html").write_text(out, encoding="utf-8")
-    note = "" if not RSVP_ENDPOINT.startswith("PASTE") else "  (RSVP_ENDPOINT still unset)"
-    print(f"wrote appreciation/index.html{note}")
+    print("wrote appreciation/index.html")
 
 # ───────────────────────────────────────────── sitemap / robots / security
 SECURITY_CONTACT = SITE["email"]   # where to report a vulnerability
@@ -879,6 +873,11 @@ Sitemap: {BASE_URL}/sitemap.xml
   Cross-Origin-Resource-Policy: same-site
   X-DNS-Prefetch-Control: off
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' https://www.googletagmanager.com; connect-src 'self' {LEAD_ORIGIN} {RSVP_CONNECT} https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com; frame-src {RSVP_FRAME}; upgrade-insecure-requests
+
+# Staff door scanner: the only page that may use the camera (QR check-in).
+# Listed after /* so its Permissions-Policy wins for this path.
+/appreciation/door/*
+  Permissions-Policy: accelerometer=(), autoplay=(), camera=(self), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=(), xr-spatial-tracking=()
 
 # Fingerprint-free asset paths change name rarely — revalidate daily.
 /assets/*

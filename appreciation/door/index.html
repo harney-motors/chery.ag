@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Door · Appreciation Evening</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="/appreciation/vendor/supabase-2.120.0.js" defer></script>
+<script src="/appreciation/vendor/jsqr-1.4.0.js" defer></script>
+<style>
+  :root { --bg: #0d0f12; --panel: #15181d; --line: #262b33; --line-2: #343a44; --text: #eef0f2; --muted: #8b93a0;
+    --ok: #1fbf75; --warn: #f0a92b; --bad: #e5484d; --accent: #a4896c;
+    --mono: 'JetBrains Mono', ui-monospace, monospace; --disp: 'Bebas Neue', sans-serif; --sans: 'Manrope', system-ui, sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  button, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .app { min-height: 100%; display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .title { font-family: var(--disp); font-size: 26px; letter-spacing: .04em; line-height: 1; }
+  .count { text-align: right; font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .count b { display: block; font-family: var(--mono); font-size: 22px; color: var(--text); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); font-weight: 700; font-size: 17px; cursor: pointer; width: 100%; }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn.small { min-height: 40px; font-size: 14px; width: auto; }
+  .btn[disabled] { opacity: .5; }
+  input { width: 100%; min-height: 56px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; font-size: 18px; }
+  input:focus { outline: none; border-color: var(--text); }
+
+  /* camera */
+  .cam { position: relative; margin: 14px 16px 0; aspect-ratio: 4 / 3; background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+  @media (min-width: 700px) and (orientation: landscape) { .cam { aspect-ratio: 16 / 9; } }
+  .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reticle { position: absolute; inset: 14% 22%; border: 3px solid rgba(255,255,255,.85); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.28); pointer-events: none; }
+  .cam .hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 14px; color: #fff; text-shadow: 0 1px 4px #000; }
+  .cam .start { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); }
+  .controls { display: grid; gap: 10px; padding: 14px 16px; }
+  .row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .results { display: grid; gap: 8px; padding: 0 16px 16px; }
+  .res { display: flex; justify-content: space-between; gap: 10px; align-items: center; text-align: left; padding: 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); cursor: pointer; width: 100%; }
+  .res small { display: block; color: var(--muted); font-size: 13px; }
+  .tag { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line-2); white-space: nowrap; }
+  .tag.in { color: var(--ok); border-color: var(--ok); }
+
+  /* result sheet */
+  .sheet { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0,0,0,.55); }
+  .card { max-width: 720px; width: 100%; margin: 0 auto; border-radius: 22px 22px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 6px solid var(--line-2); animation: up .18s ease-out; }
+  @keyframes up { from { transform: translateY(30px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .card.ok { border-top-color: var(--ok); } .card.warn { border-top-color: var(--warn); } .card.bad { border-top-color: var(--bad); }
+  .status { font-family: var(--disp); font-size: 44px; letter-spacing: .03em; line-height: 1; margin: 0 0 10px; }
+  .card.ok .status { color: var(--ok); } .card.warn .status { color: var(--warn); } .card.bad .status { color: var(--bad); }
+  .gname { font-size: 26px; font-weight: 800; margin: 0; line-height: 1.2; }
+  .meta { color: var(--muted); margin: 6px 0 0; font-size: 15px; }
+  .meta .mono { font-family: var(--mono); color: var(--text); }
+  .plus { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 16px; }
+  .acts { display: grid; gap: 10px; margin-top: 18px; }
+  .acts .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 10px; font-size: 14px; cursor: pointer; }
+
+  .signin { margin: 12vh 16px 0; padding: 24px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .signin h1 { font-family: var(--disp); font-size: 42px; margin: 0 0 6px; letter-spacing: .03em; font-weight: 400; }
+  .signin p { color: var(--muted); margin: 0 0 18px; }
+  .divider { text-align: center; color: var(--muted); font-size: 12px; letter-spacing: .2em; margin: 14px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">Door · Fri 4 Dec</div>
+    <div class="count" id="countBox" hidden><b id="inRoom">0</b>in the room of <span id="expected">0</span></div>
+  </header>
+
+  <section id="signinView" hidden>
+    <div class="signin">
+      <h1>Door sign-in</h1>
+      <p>Event staff only.</p>
+      <button class="btn primary" id="googleBtn">Continue with Google</button>
+      <div class="divider">OR</div>
+      <form id="magicForm" style="display:grid;gap:10px">
+        <input id="magicEmail" type="email" placeholder="Work email" autocomplete="email" required>
+        <button class="btn" type="submit">Email me a sign-in link</button>
+      </form>
+      <p id="signinMsg" style="margin:12px 0 0"></p>
+    </div>
+  </section>
+
+  <section id="deniedView" hidden>
+    <div class="signin"><h1>No access</h1><p>This account isn't on the event staff list.</p><button class="btn" id="signOut2">Sign out</button></div>
+  </section>
+
+  <section id="doorView" hidden>
+    <div class="cam">
+      <video id="video" playsinline muted></video>
+      <div class="reticle" id="reticle" hidden></div>
+      <div class="hint" id="camHint" hidden>Point at the QR code</div>
+      <div class="start" id="camStart"><button class="btn primary" id="startCam" style="max-width:260px">Start camera</button></div>
+    </div>
+    <div class="controls">
+      <form class="row2" id="manualForm" autocomplete="off">
+        <input id="manual" placeholder="Ticket code, name or plate" enterkeyhint="search" autocapitalize="characters" spellcheck="false">
+        <button class="btn small" type="submit" style="min-height:56px">Find</button>
+      </form>
+      <p style="margin:0;color:var(--muted);font-size:13px">A handheld scanner types into this box: keep it selected and scan.</p>
+    </div>
+    <div class="results" id="results"></div>
+    <div style="text-align:center;padding:0 0 20px"><button class="linkbtn" id="signOut">Sign out</button></div>
+  </section>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="card" id="card" role="alertdialog" aria-live="assertive">
+    <p class="status" id="sStatus"></p>
+    <p class="gname" id="sName"></p>
+    <p class="meta" id="sMeta"></p>
+    <div class="plus" id="sPlus" hidden></div>
+    <div class="acts" id="sActs"></div>
+  </div>
+</div>
+
+<script src="/appreciation/door/door.js" defer></script>
+</body>
+</html>
