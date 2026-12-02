@@ -79,7 +79,7 @@ async function boot() {
 /* ---------- data ---------- */
 async function loadAll() {
   const [g, o, s] = await Promise.all([
-    sb.from('appr_guests').select('id, ticket, type, brand, name, email, attending, guests, party_size, plus_one_name, email_status, email_updated, checked_in_at, arrived_guests, note, source, org_id, park_inside, appr_orgs(name)').order('updated_at', { ascending: false }).limit(5000),
+    sb.from('appr_guests').select('id, ticket, type, brand, name, email, attending, guests, party_size, plus_one_name, email_status, email_updated, checked_in_at, checked_in_by, arrived_guests, note, source, org_id, park_inside, appr_orgs(name)').order('updated_at', { ascending: false }).limit(5000),
     sb.from('appr_orgs').select('*').order('name'),
     sb.from('appr_summary').select('*'),
   ]);
@@ -124,8 +124,8 @@ function renderGuests() {
   if (editing && $('guestList').querySelector('form.editg')) return; // don't redraw under an open edit
   $('guestList').innerHTML = list.length ? list.map(g => `
     <div class="row" data-gid="${g.id}">
-      <div><span class="name">${esc(g.name)}</span> ${brandPill(g)} ${g.attending ? '' : '<span class="pill no">Declined</span>'} ${g.checked_in_at ? '<span class="pill ok">Checked in</span>' : ''} ${parkPill(g)}</div>
-      <div class="acts"><button class="btn small" data-edit="${g.id}">Edit</button> ${parkBtn(g)} ${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}${isAdmin ? ` <button class="btn small danger" data-delrsvp="${g.id}">Remove RSVP</button>` : ''}</div>
+      <div><span class="name">${esc(g.name)}</span> ${brandPill(g)} ${g.attending ? '' : '<span class="pill no">Declined</span>'} ${g.checked_in_at ? `<span class="pill ok" title="by ${esc(g.checked_in_by || '')}">Checked in ${new Date(g.checked_in_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>` : ''} ${parkPill(g)}</div>
+      <div class="acts"><button class="btn small" data-edit="${g.id}">Edit</button>${isAdmin && g.checked_in_at ? ` <button class="btn small" data-checkout="${esc(g.ticket)}" data-cname="${esc(g.name)}">Check out</button>` : ''} ${parkBtn(g)} ${g.attending ? `<button class="btn small" data-resend="${g.id}">Resend ticket</button>` : ''}${isAdmin ? ` <button class="btn small danger" data-delrsvp="${g.id}">Remove RSVP</button>` : ''}</div>
       <div class="sub">
         <span class="mono">${esc(g.ticket)}</span>
         ${g.attending ? `<span>Party of ${g.party_size}${g.plus_one_name ? ` (+ ${esc(g.plus_one_name)})` : ''}${g.arrived_guests ? ' · +1 arrived' : ''}</span>` : ''}
@@ -199,6 +199,7 @@ function renderOrgs() {
           <button class="btn small" data-edit="${p.id}">Edit</button>
           ${parkBtn(p)}
           ${p.attending ? `<button class="btn small" data-resend="${p.id}">${/^Sent/.test(p.email_status || '') ? 'Resend ticket' : 'Send ticket'}</button>` : ''}
+${isAdmin && p.checked_in_at ? ` <button class="btn small" data-checkout="${esc(p.ticket)}" data-cname="${esc(p.name)}">Check out</button>` : ''}
           ${p.checked_in_at ? '<span class="pill ok">In</span>' : `<button class="btn small danger" data-delatt="${p.id}">Remove</button>`}
         </div></div>`).join('')}
       ${people.length < o.seats ? `<form class="addatt" data-org="${o.id}" data-brand="${esc(o.brand)}">
@@ -332,6 +333,14 @@ document.addEventListener('click', async e => {
     toast(r.ok ? `Sent ${r.sent} invitation${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
     loadInvites();
   }
+});
+
+/* ---------- check out (admins): clears the check-in, the ticket works at the door again ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-checkout]'); if (!b || !confirmInline(b)) return;
+  b.disabled = true;
+  const { error } = await sb.rpc('appr_undo_check_in', { p_ticket: b.dataset.checkout });
+  toast(error ? error.message : `${b.dataset.cname} checked out. Their ticket can be scanned again.`); loadAll();
 });
 
 /* ---------- edit a guest ---------- */
