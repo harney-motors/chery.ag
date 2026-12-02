@@ -90,8 +90,10 @@
   .org h4 { margin: 0; font-size: 17px; }
   .org .meta { font-size: 13px; color: var(--muted); }
   .att { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-  .att .who2 { min-width: 0; }
-  .att .who2 div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att .who2 { min-width: 0; display: grid; gap: 6px; }
+  .att .who2 > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; line-height: 1.3; }
+  .att .who2 .note { overflow-wrap: anywhere; }
+  @media (max-width: 640px) { .att { flex-direction: column; align-items: stretch; } .att > div:last-child { justify-content: flex-start !important; } }
   .addatt { display: grid; gap: 8px; grid-template-columns: 1fr; margin-top: 10px; }
   @media (min-width: 640px) { .addatt { grid-template-columns: 1fr 1fr auto; } }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
