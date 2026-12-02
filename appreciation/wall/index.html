@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Built by you · Appreciation Evening</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<script src="/appreciation/vendor/supabase-2.120.0.js" defer></script>
+<script src="/appreciation/wall/wall.js" defer></script>
+<style>
+  :root { --gold: #c9ad8f; --muted: #8b9099; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .panel { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0c0f; z-index: 5; }
+  .box { width: min(420px, 92vw); background: #15171c; border: 1px solid #262a31; border-radius: 16px; padding: 28px; }
+  .box h1 { margin: 0 0 6px; font-size: 22px; } .box p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  input { width: 100%; height: 50px; border-radius: 10px; border: 1px solid #2c3038; background: #0e1014; color: #fff; font-size: 17px; padding: 0 14px; margin-bottom: 10px; }
+  button { height: 48px; border-radius: 10px; border: 1px solid #2c3038; background: #22262d; color: #fff; font-size: 15px; font-weight: 700; padding: 0 16px; cursor: pointer; }
+  button.primary { background: var(--gold); border-color: var(--gold); color: #111; width: 100%; }
+  .linkbtn { background: none; border: none; color: var(--muted); text-decoration: underline; height: auto; padding: 8px 0 0; font-weight: 500; }
+  .msg { min-height: 20px; color: #f5b84b; font-size: 14px; margin-top: 10px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; color: #c6c9cf; margin: 14px 0 18px; }
+  .keys b { font-family: ui-monospace, Menlo, monospace; background: #22262d; border: 1px solid #2c3038; border-radius: 6px; padding: 1px 8px; text-align: center; color: #fff; }
+  #hud { position: fixed; left: 16px; bottom: 14px; font: 12px ui-monospace, Menlo, monospace; color: #555; z-index: 3; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  body.showhud #hud { opacity: 1; }
+  body.running { cursor: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+
+<div class="panel" id="signinView" hidden>
+  <form class="box" id="codeForm">
+    <h1>Built by you · owner wall</h1>
+    <p>Staff sign-in. Owner names load from the guest list.</p>
+    <input id="staffEmail" type="email" placeholder="Work email" autocomplete="email" autocapitalize="none">
+    <div id="codeStep" hidden><input id="staffCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code"></div>
+    <button class="primary" id="codeBtn" type="submit">Email me a code</button>
+    <button class="linkbtn" id="changeEmail" type="button" hidden>Use a different email</button>
+    <div><button class="linkbtn" id="demoBtn" type="button">Rehearse with sample names</button></div>
+    <div class="msg" id="signinMsg"></div>
+  </form>
+</div>
+
+<div class="panel" id="readyView" hidden>
+  <div class="box">
+    <h1>Ready</h1>
+    <p id="readyInfo"></p>
+    <div class="keys">
+      <b>F</b><span>Full screen (do this first)</span>
+      <b>Space</b><span>Start the wall (about 75 seconds, runs by itself)</span>
+      <b>C</b><span>10-second countdown for the unveil (after the wall)</span>
+      <b>B</b><span>Black screen</span>
+      <b>R</b><span>Reset to the start</span>
+      <b>H</b><span>Show or hide timing info</span>
+    </div>
+    <button class="primary" id="goBtn" type="button">Go to black screen</button>
+    <p style="margin:12px 0 0">The screen stays black until you press Space.</p>
+  </div>
+</div>
+</body>
+</html>
