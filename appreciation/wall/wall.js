@@ -6,6 +6,11 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const CACHE = 'apprWallNames';
+// Background film: Higgsfield clips + soundtrack, assembled into one MP4 (set FILM to '' to run silent on black).
+const FILM = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3Coj28Hvvx9Ol2SDc9klUPDT2SF/997758ca-b091-496a-827a-5e13c8d98a65.mp4';
+const FILM_CACHE = 'appr-wall-media-v1';
+// Beats, in seconds, matched to the soundtrack: the big hit at 30.4s, the cars light up from 40s, peaks at 47s and 50s.
+const T = { burst: 30.4, logos: 40, launched: 47, thanks: 49.6 };
 
 const GOLD = [201, 173, 143];
 const FONT = '"Helvetica Neue", Arial, sans-serif';
@@ -106,8 +111,36 @@ addEventListener('resize', resize);
 
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 
+const video = document.createElement('video');
+video.playsInline = true; video.preload = 'auto'; video.muted = false;
+video.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:0;opacity:0;transition:opacity .4s;background:#000';
+document.body.prepend(video);
+let hasFilm = false;
+async function loadFilm(say) {
+  if (!FILM) return false;
+  try {
+    let res;
+    const cache = 'caches' in window ? await caches.open(FILM_CACHE) : null;
+    if (cache) res = await cache.match(FILM);
+    if (!res) {
+      say('Downloading the film and soundtrack…');
+      res = await fetch(FILM, { mode: 'cors' });
+      if (!res.ok) throw new Error(res.status);
+      if (cache) { await cache.put(FILM, res.clone()); }
+    }
+    const blob = await res.blob();
+    video.src = URL.createObjectURL(blob);
+    await new Promise((ok, bad) => { video.onloadeddata = ok; video.onerror = bad; });
+    return true;
+  } catch (e) { console.warn('film', e); return false; }
+}
+
 async function ready(names, info) {
   NAMES = names;
+  $('readyInfo').textContent = info;
+  show('readyView');
+  hasFilm = await loadFilm(t => { $('readyInfo').textContent = info + ' ' + t; });
+  info += hasFilm ? ' Film and soundtrack saved on this computer, ready offline.' : (FILM ? ' The film could not load, so the wall will run silent on black.' : '');
   logos.chery = logos.chery || await loadImg('/appreciation/wall/chery-logo-white.png');
   logos.gac = logos.gac || await loadImg('/appreciation/wall/gac-logo-white.png');
   $('readyInfo').textContent = info;
@@ -129,7 +162,7 @@ function layout() {
     return { s, x: mx + cw * (c + 0.5) + (Math.random() - 0.5) * cw * 0.25, y: top + ch * (r + 0.5) + (Math.random() - 0.5) * ch * 0.3, fs: fs * (0.85 + Math.random() * 0.3) };
   });
   // reveal times: a few slowly, then faster and faster
-  const slow = Math.min(5, n), rest = n - slow, span = 13;
+  const slow = Math.min(5, n), rest = n - slow, span = 12.5;
   slots.forEach((sl, i) => { sl.at = i < slow ? 7 + i * 0.85 : 7 + slow * 0.85 + span * Math.pow((i - slow + 1) / rest, 0.62); });
   buildTargets();
 }
@@ -149,6 +182,11 @@ function sample(draw, want) {
 }
 
 function logoBoxes() {
+  if (hasFilm && W > H) { // small, in the dark space above the cars
+    const cw = W * 0.15, ch = cw * logos.chery.height / logos.chery.width, gw = W * 0.15, gh = gw * logos.gac.height / logos.gac.width;
+    const gap = W * 0.05, x0 = (W - cw - gap - gw) / 2, cy = H * 0.12;
+    return { chery: [x0, cy - ch / 2, cw, ch], gac: [x0 + cw + gap, cy - gh / 2, gw, gh] };
+  }
   const portrait = H > W, gap = portrait ? H * 0.06 : W * 0.07;
   const cw = portrait ? W * 0.62 : W * 0.3;
   const ch = cw * logos.chery.height / logos.chery.width;
@@ -169,7 +207,7 @@ function buildTargets() {
   targets.built = sample(o => {
     o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
     if (W / H < 1.2) { o.font = `900 ${Math.min(W / 4.2, H / 5)}px ${FONT}`; o.fillText('BUILT', W / 2, H * 0.3); o.fillText('BY', W / 2, H * 0.47); o.fillText('YOU', W / 2, H * 0.64); }
-    else { o.font = `900 ${big}px ${FONT}`; o.fillText(COPY.built, W / 2, H * 0.45); }
+    else { o.font = `900 ${big}px ${FONT}`; o.fillText(COPY.built, W / 2, hasFilm ? H * 0.27 : H * 0.45); }
   }, want);
   if (logos.chery && logos.gac) {
     const b = logoBoxes();
@@ -210,10 +248,11 @@ const U = () => Math.min(W, H);
 
 function frame(now) {
   requestAnimationFrame(frame);
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.clearRect(0, 0, W, H);
+  if (!(hasFilm && mode === 'run')) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
   if (mode === 'idle' || mode === 'black' || !slots.length) return hud('');
   if (mode === 'countdown') return countdown((now - cd0) / 1000);
-  const t = (now - t0) / 1000;
+  const t = hasFilm && !video.paused ? video.currentTime : (now - t0) / 1000;
   hud(`t ${t.toFixed(1)}s`);
 
   // 1. opening lines
@@ -221,9 +260,9 @@ function frame(now) {
   text(COPY.b, W / 2, H / 2, U() * 0.085, fade(t, 3.9, 6.6), GOLD.join(','), 700);
 
   // 2. names appear; 3. they burst into particles at 27s
-  const BURST = 27;
+  const BURST = T.burst;
   if (t < BURST + 0.6) {
-    const dim = t > 21 ? 1 - 0.55 * clamp((t - 21) / 1.5) : 1;
+    const dim = t > T.burst - 6 ? 1 - 0.55 * clamp((t - (T.burst - 6)) / 1.5) : 1;
     let shown = 0;
     for (const sl of slots) {
       if (t < sl.at) continue; shown++;
@@ -234,10 +273,10 @@ function frame(now) {
       text(sl.s, sl.x, sl.y, size, a * (0.55 + glow * 0.45) * dim * out, col, glow > 0.3 ? 700 : 500);
     }
     // counter
-    const ca = fade(t, 7.2, 21.5, 0.6);
+    const ca = fade(t, 7.2, T.burst - 5.5, 0.6);
     if (ca > 0) text(COPY.count(shown), W / 2, H - H * 0.065, U() * 0.04, ca, '255,255,255', 700);
     // the line over the full wall
-    const la = fade(t, 22, BURST, 0.7);
+    const la = fade(t, T.burst - 5, BURST, 0.7);
     if (la > 0) {
       ctx.fillStyle = `rgba(0,0,0,${la * 0.55})`; ctx.fillRect(0, H * 0.4, W, H * 0.2);
       if (W < H * 1.1) {
@@ -251,8 +290,8 @@ function frame(now) {
   if (t >= BURST) {
     if (!built) makeParticles();
     const toBuilt = ease(clamp((t - BURST - 0.2) / 3.2));
-    const toLogo = ease(clamp((t - 40) / 3.2));
-    const settle = clamp((t - 43.6) / 1.4); // particles fade as crisp logos appear
+    const toLogo = ease(clamp((t - T.logos) / 3.2));
+    const settle = clamp((t - T.logos - 3.4) / 1.4); // particles fade as crisp logos appear
     const shimmer = Math.sin(now / 260);
     for (const p of P) {
       const tb = clamp((toBuilt - p.d * 0.25) / 0.75), tl = clamp((toLogo - p.d * 0.25) / 0.75);
@@ -266,9 +305,10 @@ function frame(now) {
       const b = logoBoxes(); ctx.globalAlpha = settle;
       ctx.drawImage(logos.chery, ...b.chery); ctx.drawImage(logos.gac, ...b.gac); ctx.globalAlpha = 1;
     }
-    const ly = H > W ? H * 0.72 : H * 0.68;
-    text(COPY.launched, W / 2, ly, U() * 0.05, clamp((t - 45) / 1.2), '255,255,255', 300);
-    text(COPY.thanks, W / 2, ly + U() * 0.1, U() * 0.075, clamp((t - 47.5) / 1.2), GOLD.join(','), 700);
+    const film = hasFilm && W > H;
+    const ly = film ? H * 0.235 : H > W ? H * 0.72 : H * 0.68;
+    text(COPY.launched, W / 2, ly, U() * (film ? 0.038 : 0.05), clamp((t - T.launched) / 1.2), '255,255,255', 300);
+    text(COPY.thanks, W / 2, ly + U() * (film ? 0.075 : 0.1), U() * (film ? 0.06 : 0.075), clamp((t - T.thanks) / 1.2), GOLD.join(','), 700);
   }
 }
 
@@ -293,10 +333,14 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
   if (!slots.length) return;
-  if (k === ' ' || k === 'enter') { e.preventDefault(); $('readyView').hidden = true; built = false; mode = 'run'; t0 = performance.now(); document.body.classList.add('running'); }
-  if (k === 'c') { $('readyView').hidden = true; mode = 'countdown'; cd0 = performance.now(); }
-  if (k === 'b') { $('readyView').hidden = true; mode = 'black'; }
-  if (k === 'r') { mode = 'idle'; built = false; document.body.classList.remove('running'); $('readyView').hidden = false; }
+  const stopFilm = () => { video.pause(); video.style.opacity = 0; };
+  if (k === ' ' || k === 'enter') {
+    e.preventDefault(); $('readyView').hidden = true; built = false; mode = 'run'; t0 = performance.now(); document.body.classList.add('running');
+    if (hasFilm) { video.currentTime = 0; video.style.opacity = 1; video.play().catch(() => {}); }
+  }
+  if (k === 'c') { stopFilm(); $('readyView').hidden = true; mode = 'countdown'; cd0 = performance.now(); }
+  if (k === 'b') { stopFilm(); $('readyView').hidden = true; mode = 'black'; }
+  if (k === 'r') { stopFilm(); mode = 'idle'; built = false; document.body.classList.remove('running'); $('readyView').hidden = false; }
   if (k === 'h') document.body.classList.toggle('showhud');
 });
 
