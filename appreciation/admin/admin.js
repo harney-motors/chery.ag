@@ -46,7 +46,7 @@ $('codeForm').onsubmit = async e => {
     $('staffCode').focus();
   } else {
     const token = $('staffCode').value.replace(/\D/g, '');
-    if (token.length < 6) return say('Enter the code from your email.');
+    if (token.length < 8) return say('Enter the 8-digit code from your email.');
     $('codeBtn').disabled = true; say('Checking…');
     const { error } = await sb.auth.verifyOtp({ email: $('staffEmail').value.trim().toLowerCase(), token, type: 'email' });
     $('codeBtn').disabled = false;
