@@ -79,14 +79,14 @@ async function boot() {
 /* ---------- data ---------- */
 async function loadAll() {
   const [g, o, s] = await Promise.all([
-    sb.from('appr_guests').select('id, ticket, type, brand, name, email, attending, guests, party_size, plus_one_name, email_status, email_updated, checked_in_at, checked_in_by, arrived_guests, note, source, org_id, park_inside, appr_orgs(name)').order('updated_at', { ascending: false }).limit(5000),
+    sb.from('appr_guests').select('id, customer_id, ticket, type, brand, name, email, attending, guests, party_size, plus_one_name, email_status, email_updated, checked_in_at, checked_in_by, arrived_guests, note, source, org_id, park_inside, appr_orgs(name)').order('updated_at', { ascending: false }).limit(5000),
     sb.from('appr_orgs').select('*').order('name'),
     sb.from('appr_summary').select('*'),
   ]);
   if (g.error) return toast(g.error.message);
   guests = g.data; orgs = o.data || [];
   renderStats(s.data || []); renderGuests(); renderOrgs();
-  if (isAdmin) { loadStaff(); loadInvites(); loadReminders(); }
+  if (isAdmin) { loadStaff(); loadInvites(); loadNudges(); loadReminders(); }
 }
 
 function renderStats(rows) {
@@ -307,9 +307,9 @@ $('addForm').onsubmit = async e => {
 async function loadInvites() {
   const [c, s] = await Promise.all([
     sb.from('appr_customers').select('brand, email'),
-    sb.from('appr_invites').select('brand, status, test, customer_id'),
+    sb.from('appr_invites').select('brand, status, test, customer_id, campaign'),
   ]);
-  const cust = c.data || [], sent = (s.data || []).filter(r => !r.test && r.status === 'Sent');
+  const cust = c.data || [], sent = (s.data || []).filter(r => !r.test && r.status === 'Sent' && (r.campaign || 'invite') === 'invite');
   $('inviteBox').innerHTML = ['Chery', 'GAC'].map(b => {
     const withEmail = cust.filter(x => (x.brand === b || x.brand === 'Both') && x.email).length;
     const done = new Set(sent.filter(r => r.brand === b).map(r => r.customer_id)).size;
@@ -398,7 +398,38 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-editcancel]')) closeEdit();
 });
 
-/* ---------- day-before reminders (admins only) ---------- */
+/* ---------- RSVP nudge: invited customers with no answer yet (admins only) ---------- */
+async function loadNudges() {
+  const { data } = await sb.from('appr_invites').select('brand, status, test, customer_id, campaign').eq('test', false).eq('status', 'Sent');
+  const rows = data || [];
+  const answered = new Set(guests.filter(g => g.customer_id).map(g => g.customer_id));
+  $('nudgeBox').innerHTML = ['Chery', 'GAC'].map(b => {
+    const invited = new Set(rows.filter(r => r.brand === b && (r.campaign || 'invite') === 'invite').map(r => r.customer_id));
+    const nudged = new Set(rows.filter(r => r.brand === b && r.campaign === 'rsvp_nudge').map(r => r.customer_id));
+    const waiting = [...invited].filter(id => !answered.has(id));
+    const left = waiting.filter(id => !nudged.has(id)).length;
+    return `<div class="row"><div><span class="name">${b}</span> <span class="pill">${waiting.length} not answered</span> <span class="pill">${nudged.size} nudged</span></div>
+      <div class="acts"><button class="btn small" data-nudgetest="${b}">Send test to me</button>
+      ${left ? `<button class="btn small primary" data-nudgeall="${b}">Send to ${left} customer${left > 1 ? 's' : ''}</button>` : ''}</div></div>`;
+  }).join('');
+}
+document.addEventListener('click', async e => {
+  const d = e.target.dataset || {};
+  if (d.nudgetest) {
+    e.target.disabled = true;
+    const r = await fn('send_rsvp_nudge', { brand: d.nudgetest, test_to: me, first_name: 'Asbert' });
+    e.target.disabled = false;
+    toast(r.ok ? `Test sent to ${me}` : `Not sent (${r.error || 'failed'})`);
+  }
+  if (d.nudgeall && confirmInline(e.target)) {
+    e.target.disabled = true; e.target.textContent = 'Sending…';
+    const r = await fn('send_rsvp_nudge', { brand: d.nudgeall });
+    toast(r.ok ? `Sent ${r.sent} nudge${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
+    loadNudges();
+  }
+});
+
+/* ---------- event-day reminders (admins only) ---------- */
 async function loadReminders() {
   const { data } = await sb.from('appr_reminders').select('guest_id, status, test, sent_at').eq('test', false).eq('status', 'Sent');
   const done = new Set((data || []).map(r => r.guest_id));
