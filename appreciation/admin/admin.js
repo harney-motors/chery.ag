@@ -86,7 +86,7 @@ async function loadAll() {
   if (g.error) return toast(g.error.message);
   guests = g.data; orgs = o.data || [];
   renderStats(s.data || []); renderGuests(); renderOrgs();
-  if (isAdmin) { loadStaff(); loadInvites(); loadNudges(); loadReminders(); }
+  if (isAdmin) { loadStaff(); loadInvites(); loadNudges(); loadReminders(); loadThanks(); }
 }
 
 function renderStats(rows) {
@@ -453,6 +453,37 @@ document.addEventListener('click', async e => {
     const r = await fn('send_reminders', {});
     toast(r.ok ? `Sent ${r.sent} reminder${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
     loadReminders();
+  }
+});
+
+/* ---------- post-event thank-you (admins only) ---------- */
+async function loadThanks() {
+  const { data } = await sb.from('appr_thanks').select('guest_id, email').eq('test', false).eq('status', 'Sent');
+  const doneG = new Set((data || []).map(r => r.guest_id));
+  const doneE = new Set((data || []).map(r => (r.email || '').toLowerCase()));
+  const addr = g => (g.email || orgs.find(o => o.id === g.org_id)?.contact_email || '').toLowerCase();
+  const came = guests.filter(g => g.checked_in_at);
+  const withEmail = came.filter(g => addr(g));
+  const seen = new Set(); let left = 0;
+  for (const g of withEmail) { const a = addr(g); if (doneG.has(g.id) || doneE.has(a) || seen.has(a)) continue; seen.add(a); left++; }
+  const noEmail = came.length - withEmail.length;
+  $('thanksBox').innerHTML = `<div class="row"><div><span class="name">Thank you</span> <span class="pill">${doneE.size} sent</span> <span class="pill">${came.length} checked in</span>${noEmail ? ` <span class="pill warn">${noEmail} with no email</span>` : ''}</div>
+    <div class="acts"><button class="btn small" data-thxtest="customer">Test (customer)</button> <button class="btn small" data-thxtest="stakeholder">Test (stakeholder)</button>
+    ${left ? ` <button class="btn small primary" data-thxall="1">Send to ${left} guest${left > 1 ? 's' : ''}</button>` : ''}</div></div>`;
+}
+document.addEventListener('click', async e => {
+  const d = e.target.dataset || {};
+  if (d.thxtest) {
+    e.target.disabled = true;
+    const r = await fn('send_thanks', { test_to: me, kind: d.thxtest });
+    e.target.disabled = false;
+    toast(r.ok ? `Test sent to ${me}` : `Not sent (${r.error || 'failed'})`);
+  }
+  if (d.thxall && confirmInline(e.target)) {
+    e.target.disabled = true; e.target.textContent = 'Sending…';
+    const r = await fn('send_thanks', {});
+    toast(r.ok ? `Sent ${r.sent} thank-you email${r.sent === 1 ? '' : 's'}` : `${r.sent || 0} sent, ${r.failed || 0} failed (${r.error || 'see log'})`);
+    loadThanks();
   }
 });
 
